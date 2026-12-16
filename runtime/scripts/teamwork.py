@@ -9,7 +9,7 @@ import secrets
 import stat
 from pathlib import Path
 
-from swarm_core import SYSTEM, array, dump, fingerprint, ident, iso, label, need
+from swarm_core import SYSTEM, array, dump, fingerprint, ident, iso, label, make_run_directory, need
 
 PATHS = ("general", "iterative", "document", "math", "math-large")
 RULES = {
@@ -23,13 +23,18 @@ GATES = ("critic", "challenger", "auditor")
 def validate_spec(spec):
     required = {"objective", "purpose", "audience", "requirements", "constraints", "acceptance"}
     need(
-        isinstance(spec, dict) and required <= spec.keys() <= required | {"path", "integrity"},
+        isinstance(spec, dict)
+        and required <= spec.keys() <= required | {"path", "integrity", "providers"},
         "Specify objective, purpose, audience, constraints, requirements and acceptance",
     )
     result = {k: label(spec[k], k, True) for k in sorted(required - {"requirements"})}
     result.update(path=spec.get("path", "general"), integrity=spec.get("integrity", "development"))
     need(result["path"] in PATHS, "Unsupported execution path")
     need(result["integrity"] in tuple(RULES), "Unsupported integrity mode")
+    providers = array(spec.get("providers", []), "providers")
+    need(all(p in ("astra", "neon") for p in providers), "Unknown external provider")
+    need(not providers or result["integrity"] == "development", "This mode requires native work")
+    result["providers"] = sorted(set(providers))
     items = {}
     for r in array(spec["requirements"], "requirements"):
         need(
@@ -52,7 +57,7 @@ def private_path(base, *segments):
     for s in segments:
         base = base / s
         need(not base.is_symlink() and base.resolve() == base, "Unsafe artifact directory")
-        base.mkdir(mode=0o700, exist_ok=True)
+        make_run_directory(base)
     return base
 
 
@@ -431,6 +436,7 @@ class Team:
             "digest": row["digest"],
             "path": spec["path"],
             "integrity": spec["integrity"],
+            "providers": spec.get("providers", []),
             "rules": RULES[spec["integrity"]],
             "gates": [g["kind"] for g in self.gate_rows(row) if g["verdict"] == "pass"],
         }
@@ -477,6 +483,7 @@ class Team:
                     "- Constraints — " + s["constraints"],
                     "- Path — " + s["path"],
                     "- Integrity — " + s["integrity"] + " (" + ", ".join(info["rules"]) + ")",
+                    "- External providers — " + (", ".join(info["providers"]) or "none"),
                     "- Workspace — " + str(self.h.project),
                     "",
                     "## Requirements",

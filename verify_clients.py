@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 WANTED = {"swarm", "teamwork"}
+OPTIONAL = {"neon-agy", "codex-astra"}
 
 
 def executable(name):
@@ -22,7 +23,7 @@ def executable(name):
     return program
 
 
-def claude():
+def claude(wanted=WANTED):
     request = {
         "type": "control_request",
         "request_id": "registry",
@@ -56,12 +57,13 @@ def claude():
             return {
                 c["name"]
                 for c in commands
-                if c.get("name") in WANTED and ("/" + c["name"]) in c.get("description", "")
+                if c.get("name") in wanted
+                and (c["name"] in OPTIONAL or ("/" + c["name"]) in c.get("description", ""))
             }
     raise RuntimeError("No Claude command registry returned")
 
 
-def codex():
+def codex(wanted=WANTED):
     proc = subprocess.Popen(
         [executable("codex"), "app-server"],
         stdin=subprocess.PIPE,
@@ -115,11 +117,13 @@ def codex():
         for batch in batches:
             for skill in batch.get("skills", []):
                 key = skill.get("name")
-                if key not in WANTED or not skill.get("enabled"):
+                if key not in wanted or not skill.get("enabled"):
                     continue
                 path = Path(skill["path"]).resolve()
                 expected = (Path.home() / ".agents" / "skills" / key / "SKILL.md").resolve()
-                if path == expected and "$" + key in skill.get("description", ""):
+                if path == expected and (
+                    key in OPTIONAL or "$" + key in skill.get("description", "")
+                ):
                     names.add(key)
         return names
     finally:
@@ -136,15 +140,19 @@ def codex():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", choices=("both", "codex", "claude"), default="both")
+    parser.add_argument(
+        "--hybrid", action="store_true", help="Also require the optional standalone skills"
+    )
     opts = parser.parse_args()
+    wanted = WANTED | OPTIONAL if opts.hybrid else WANTED
     failed = False
     for name, check in [("claude", claude), ("codex", codex)]:
         if opts.target not in ("both", name):
             continue
         try:
-            found = check()
+            found = check(wanted)
             print(name, "registered", ", ".join(sorted(found)) or "none")
-            failed |= found != WANTED
+            failed |= found != wanted
         except (OSError, RuntimeError, queue.Empty, subprocess.TimeoutExpired) as exc:
             print(name, "registration check failed", type(exc).__name__, file=sys.stderr)
             failed = True

@@ -136,6 +136,16 @@ def iso(t):
     return dt.datetime.fromtimestamp(t, dt.timezone.utc).isoformat(timespec="milliseconds")
 
 
+def make_run_directory(path, *, exist_ok=True):
+    """Keep the project ACL on Windows so the desktop and its sandbox can share the run."""
+    if os.name == "nt":
+        # Python 3.12.4+ treats 0700 specially on Windows, isolating the sandbox account
+        # from the user who owns this workspace. Inherit existing project access instead.
+        path.mkdir(exist_ok=exist_ok)
+    else:
+        path.mkdir(mode=0o700, exist_ok=exist_ok)
+
+
 def place(project, create=False):
     """No board file outside the explicitly selected local project."""
     root = Path(project).resolve(strict=True)
@@ -143,7 +153,7 @@ def place(project, create=False):
     folder = root / ".swarm"
     need(not folder.is_symlink() and folder.resolve() == folder, "Unsafe .swarm location")
     if create:
-        folder.mkdir(mode=0o700, exist_ok=True)
+        make_run_directory(folder)
         guard = folder / ".gitignore"
         if not guard.exists():
             try:

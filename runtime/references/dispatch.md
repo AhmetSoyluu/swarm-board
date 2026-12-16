@@ -1,4 +1,6 @@
-# Dispatch from the native host
+# Dispatch from the lead host
+
+Use [automatic routing](hybrid.md) for Swarm and approved Teamwork assignments. For an external job, H replaces the native launch and `start` in steps 3 and 4. The lead still inspects evidence, submits results and requires independent review. Only the installed Neon wrapper can handle its own confirmed quota exhaustion. Do not change accounts yourself.
 
 R is the installed CLI command with `--project`, host session if supplied and `--run ID`. Pass inputs as UTF-8 JSON files or stdin (`-`). Keep scratch files in `R scratch coordinator`. Do not put secrets, personal data, large prompts, raw credentials or entire conversations on the board. All participants with workspace access can read it.
 
@@ -11,11 +13,12 @@ R is the installed CLI command with `--project`, host session if supplied and `-
   "members": [
     {"name":"lens","role":"explorer","group":"research"},
     {"name":"cut","group":"studio"},
-    {"name":"check","role":"verifier"}
+    {"name":"check","role":"verifier"},
+    {"name":"preview","role":"verifier"}
   ],
   "tasks": [
     {"id":"sources","owner":"lens","reviewer":"check","title":"Locate usable footage","avoid":"Read only","check":"Document licence and provenance"},
-    {"id":"edit","owner":"cut","reviewer":"check","title":"Prepare rough cut","avoid":"Preserve originals","check":"Preview opens and lasts 30 s","after":["sources"],"locks":["desktop","timeline","out/cut.mp4"]}
+    {"id":"edit","owner":"cut","reviewer":"preview","title":"Prepare rough cut","avoid":"Preserve originals","check":"Preview opens and lasts 30 s","after":["sources"],"locks":["desktop","timeline","out/cut.mp4"]}
   ]
 }
 ```
@@ -24,7 +27,7 @@ Workers and verifiers can be inferred from a task. Specify an explorer explicitl
 
 ## Run and verify
 
-1. Use `R next --briefs --limit N` to get only the assignments and checks for available native slots in one call. Without a limit it lists a whole conflict-free wave. Do not paste a large wave into context. Serve short pages, preserving the full inventory. Queued means proposed. Never pre-record dispatch.
+1. Use `R next --briefs --limit N` to get only the assignments and checks for available slots in one call. Without a limit it lists a whole conflict-free wave. Do not paste a large wave into context. Serve short pages, preserving the full inventory. Queued means proposed. Never pre-record dispatch.
 2. If the brief was omitted, read `R brief TASK`. Send the corresponding specialist only its role, exact scope, exclusions, dependency references, definition of done, access limits, and the return format. In Teamwork include the approved integrity rules and `R scratch NAME` path. Keep shared desktop input and permission decisions with the authorized controller. Tell writers to preserve others' work. No recursive teams.
 3. Start or contact the actual agent with the native host. After a real response, use `R start TASK --as NAME --handle HOST_ID`. Reuse that identity on a related follow-up, omitting the handle if still bound. `R bind NAME HOST_ID` supports pre-existing native teammates. If concurrent coordinators are possible, have one dispatcher and tell workers to wait for the recorded assignment before writing. Never identify a new context as an old one.
 4. After the owner returns real outputs, `R submit TASK "result, checks, artifact pointers and limitations" --as OWNER`. Start the assigned verifier with `R start TASK --as REVIEWER --handle OTHER_ID`. Give it the original check and actual output, avoiding conclusions that bias its judgement. Record `R review TASK pass "observed evidence" --as REVIEWER` or use `fix` with an actionable defect. Fixes return to the owner. Re-check after each repair. A verifier is distinct from all producers.
@@ -37,7 +40,7 @@ Workers and verifiers can be inferred from a task. Specify an explorer explicitl
 
 Use `R routes` for a compact relay list. Each outstanding message appears once. Deliver to the named active recipients in `to` using the host. Hold `defer` until the named participant is available. Acknowledge through the last handled sequence per recipient and acknowledge user steering as coordinator after reconciling it. A board message alone cannot start a new native worker.
 
-Reuse a single specialist for related follow-ups. Separate genuinely independent work or checks. Save one shared index, use deterministic tools for bulk work and send compact deltas. Follow requested counts without inventing a fixed limit. Native capacity, quotas, permissions, budget and time still apply. Report the difference between tasks, distinct launches and simultaneous workers.
+Reuse a live native specialist for related follow-ups. External jobs need separate member names, including reviewers. Separate genuinely independent work or checks. Save one shared index, use deterministic tools for bulk work and send compact deltas. Follow requested counts without inventing a fixed limit. Native capacity, quotas, permissions, budget and time still apply. Report the difference between tasks, distinct launches and simultaneous workers.
 
 For many updates, `R apply FILE` accepts an array of explicit operations in one transaction. Native handles in the input must come from real tool results. Supply `--key RECEIPT` **before** `apply` to replay the same request safely. Reusing a key with different data is rejected.
 

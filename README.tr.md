@@ -42,6 +42,25 @@ Yalnızca bir istemci kullanıyorsan ilgili komutlara `--target claude` veya `--
 
 Her iki komutta da `durum`, `pano` ve `devam` çalışır. İngilizce karşılıkları `status`, `board` ve `resume`. Birden fazla çalışman varsa ilgili çalışma klasörünü ve `sw-…` veya `tw-…` kimliğini belirt.
 
+## Otomatik görev dağılımı
+
+Claude Code’da `/swarm hedef` veya `/teamwork hedef`, Codex’te `$swarm hedef` veya `$teamwork hedef` yazman yeterli. Koordinatör her işi ayrı değerlendirir. Ana sohbetin modeli değişmez.
+
+| Görev | Claude Code | Codex |
+| --- | --- | --- |
+| Kısa kontrol ve biçimlendirme | Haiku | Uygunsa Luna |
+| Genel üretim, yaratıcı çalışma ve koordinasyon | Sonnet | Uygunsa Sol |
+| Zor karar veya kapsamlı inceleme | Sonnet, çok zor işte Opus | Uygunsa Astra |
+| Araştırma ve planlama | Orta düzeyden itibaren Neon | Yüksek düzeyden itibaren Neon |
+| Teknik uygulama veya bağımsız inceleme | Astra | Astra |
+| Yetkilendirilmiş masaüstü işlemi | Astra Computer Use | Astra Computer Use |
+
+Windows’ta ayrı kurulu, güvendiğin `codex-astra` ve `neon-agy` skill’leri varsa uygun işler doğrudan onların betiklerine gider. Bu depo sağlayıcıları veya hesapları kurmaz. Her iki skill tek başına da çalışır. Uygun bir bağlantı yoksa genel işler istemcide kalır. İzin isteyen masaüstü işi ve özellikle istenen bir sağlayıcı sessizce değiştirilmez.
+
+Teamwork, paylaşılabilecek işleri ve sağlayıcıları normal kapsam onayında gösterir. Eski kapsamlar, özel işler ve `demo` ile `benchmark` kipleri dış sağlayıcı kullanmaz. Swarm’da yalnız kendi istemcini kullanmak istersen hedefe “dış sağlayıcı kullanma” ekleyebilirsin. Masaüstü izinleri yine sana aittir. Dosya erişimi için en dar çalışma klasörünü seç. İş kapsamını ve klasör içeriğini ilgili sağlayıcı görebilir.
+
+`python verify_clients.py --hybrid` iki istemcide dört komutun kaydını kontrol eder. Bu işlem model çağırmaz. Ayrıntılar için [görev dağıtımı kılavuzuna](runtime/references/hybrid.md) bak.
+
 ## Kopyalayıp dene
 
 **Oyun geliştirme**
@@ -74,7 +93,7 @@ Alanlar örnektir. Yeni bir konu için uzmanlıkları, çıktıları ve kontrol 
 
 Koordinatör her uzmana hedefi, dokunmaması gereken alanı ve başarı ölçütünü verir. Pano, bağımlılıkları ve ortak dosyaları kontrol eder. Aynı kaynağı yazacak işler sıraya alınır. Üretici ve doğrulayıcı farklı ajanlardır. Doğrulayıcı düzeltme istediğinde iş kanıtıyla tekrar açılır.
 
-Toplam görev ve ajan sayısı için sabit bir tavan konulmadı. Aynı anda çalışan ajan sayısını istemci ve kaynaklar belirler. Sırası gelmeyen işler kaybolmaz. İş sayısı, açılan gerçek ajan sayısı ve eşzamanlı kapasite ayrı tutulur. Kota bittiğinde ilgili ajan bekler. Bu paket hesap değiştirmez.
+Toplam görev ve ajan sayısı için sabit bir tavan yoktur. Aynı anda çalışan ajan sayısını istemci ve kaynaklar belirler. Sırası gelmeyen işler kuyrukta kalır. Neon aynı anda tek hesabı kullanır. Hesap geçişini yalnızca doğrulanmış kota bitiminde Neon’un kendi betiği yönetir. Diğer hatalarda görev durur.
 
 Panoda `@isim`, `@grup` veya `@all` hedeflerine not gönderebilirsin. Koordinatör çalışırken yeni notları ana istemcinin mesaj araçlarıyla iletir. Kapalı bir sohbeti pano kendiliğinden başlatamaz. Yetki ve kapsam onayları ana sohbette kalır.
 
@@ -111,6 +130,8 @@ python examples/demo.py --terminal
 Tarayıcı panosunda `?` kısayolları gösterir. `p` arar, `f` yeni mesajları izler, `j` ve `k` seçim yapar, `z` bölmeyi büyütür. Tarayıcı sunucusunu terminalden Ctrl+C ile kapat. Terminal görünümünden `q` ile çık.
 
 ## Veriler ve sınırlar
+
+Windows’ta yeni pano klasörleri proje klasörünün izinlerini devralır. Mevcut klasörlerin izinleri değiştirilmez. Dış sağlayıcılara giden kısa görevler ve yanıt dosyaları `.swarm/` altında tutulur. Projeyi yalnız paylaşmak istediğin kişilerle erişilebilir bir klasörde çalıştır.
 
 - Pano `127.0.0.1` üzerinde çalışır. Özel bağlantıyı paylaşma. Yerel `.swarm/` klasörü çalışma notları, kanıt bağlantıları ve görev kayıtları içerir. Konuşma dökümlerini ve gizli bilgileri ekleme. Bu klasörü Git’e gönderme.
 - Ajan çağrıları istemcinin kendi yetkileri ve bütçesiyle yapılır. Sabit bir indirim oranı yoktur. Bağlam paylaşımı tekrarı azaltabilir, gereksiz ajan kullanımı toplam token tüketimini artırabilir.

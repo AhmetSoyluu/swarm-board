@@ -19,7 +19,7 @@ Both skills also understand `status`, `board`, `resume` and the Turkish controls
 
 ### Install
 
-You need Python 3.10+ with SQLite and at least one supported host with agent tools available. The runtime uses the Python standard library and local browser assets. Agent calls use the host's existing account, permissions and quota.
+You need Python 3.10+ with SQLite and at least one supported host with agent tools available. The runtime uses the Python standard library and local browser assets. Calls use the selected provider's existing account, permissions and quota.
 
 ```sh
 git clone https://github.com/AhmetSoyluu/swarm-board.git
@@ -38,6 +38,16 @@ Use `python3` where applicable. Use `--target claude` or `--target codex` consis
 | Codex | `~/.agents/skills/{swarm,teamwork}` |
 
 The installer leaves global configuration, API keys, models, native concurrency and unrelated skills alone. It compares all managed files. An existing, different directory needs `python install.py --upgrade`. Review the proposed paths first. The installer moves the entire previous directory to the client's `swarm-board-backups/<timestamp>/` outside the skill scanner. To undo, close active jobs, move the two installed skill folders aside and restore any saved versions by their original names. Local project records are separate.
+
+### Automatic routing on both hosts
+
+Give either command a goal. The lead estimates complexity separately for each job and each check. Native Claude workers use Haiku for routine tasks, Sonnet for ordinary work and Opus for exceptional complexity. Codex workers prefer available Luna, Sol or Astra models of suitable capability. The main model and global settings stay unchanged.
+
+On Windows, if trusted, compatible `codex-astra` and `neon-agy` skills are installed beside these two skills, the lead automatically uses their scripts for suitable shareable work. Neon handles research and planning from medium effort in Claude and high effort in Codex. Astra handles technical implementation, review and authorized desktop work. Both integrations remain separately callable. This repository does not supply those wrappers or credentials. Ordinary work can stay native when a wrapper is missing. A specifically requested provider or desktop permission cannot be silently substituted.
+
+Use `python verify_clients.py --hybrid` to check all four registrations. The installed `scripts/hybrid.py doctor` checks local wrapper discovery without a model call. See the [routing guide](runtime/references/hybrid.md) for supported jobs and controls.
+
+External calls share a short assignment and grant the selected wrapper access to its working folder under the provider's own rules. Keep sensitive work native and use a narrow shareable folder. You can say “native only” with either command. Teamwork includes eligible providers in the existing scope approval. An omitted list, an earlier scope, demo mode or benchmark mode keeps work native. The user handles interactive permissions.
 
 ### Try a demo without an account
 
@@ -70,13 +80,15 @@ The five paths cover general projects, a deliberately focused change, document r
 
 ## How execution works
 
-The native host starts and communicates with agents. The coordinator records real assignments, outcomes and handoffs through `runtime/scripts/swarm.py`. The CLI is a local coordination engine. Opening the dashboard or creating rows alone does not launch an LLM. The skills do not change platforms, rotate accounts or run a permanent background service. A stopped host needs an explicit resume. Native permission dialogs and platform shortcuts remain with the host.
+The lead starts native agents or launches a selected wrapper with `hybrid.py dispatch --send`. It records assignments, outcomes and handoffs through `runtime/scripts/swarm.py`. Opening the dashboard or creating rows alone never launches a model. A wrapper reply requires inspection and independent review. The dispatcher never selects accounts. The compatible Neon wrapper serializes requests and handles only verified quota exhaustion. A stopped host needs an explicit resume. Permission dialogs stay with the user.
 
 There is **no product cap on total tasks or agent identities**. Actual simultaneous work depends on the host, available resources, budget and permissions. Queue the rest. Reuse relevant context, route only new messages and use deterministic tools for repeated operations. More agents can increase total token use. Report measured usage separately from payload size and elapsed time.
 
 A creative tool still needs to be available and authorized in the host. Only one controller should drive a shared desktop, timeline or open document. Local ownership tags are cooperative scheduling constraints. Agents and other processes with filesystem access still have their normal permissions.
 
 ## Data and safety
+
+Keep the project folder private. New Windows board folders inherit the project's permissions so that the owner and the sandbox can read the same run. On other systems the engine requests owner-only directory access. The dispatcher never changes existing folder permissions. External requests and answer files are stored under `.swarm/` and may contain work material.
 
 Run the skills in a trusted project. A private-by-default `.swarm/` folder holds one SQLite database per run, a local Git ignore rule, generated Markdown views and per-agent scratch space. Board data is visible to anyone with workspace access. Keep secrets and sensitive logs out. Never force-add session files to Git. Session filters aid discovery. An explicit run ID allows an intentional handoff in the same workspace.
 

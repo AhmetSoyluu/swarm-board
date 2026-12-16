@@ -1,0 +1,286 @@
+"""Exercise both hosts against isolated boards and inert wrapper processes."""
+
+import json
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "runtime" / "scripts"))
+import hybrid
+from swarm_core import Invalid, board, create
+from teamwork import validate_spec
+from test_board import Base, task
+from test_teamwork import spec
+
+
+class Routing(Base):
+    def setUp(self):
+        super().setUp()
+        self.scripts = self.root / "trusted"
+        self.scripts.mkdir()
+        self.providers = {k: self.scripts / f"{k}.ps1" for k in ("astra", "neon")}
+        self.providers["astra"].write_text("-ComputerUse")
+        (self.scripts / "computer_use.py").touch()
+        self.host = "claude"
+        self.run = create(self.root, "Swarm", self.host)
+        self.sent = []
+        self.rc = 0
+        self.value = "Çıktı. No further actions."
+        self.log = b"[neon] account=agy3 exit=0 answer=reply.txt\n"
+        wrappers = patch.object(
+            hybrid, "installation", side_effect=lambda: (self.host, self.providers)
+        )
+        wrappers.start()
+        self.addCleanup(wrappers.stop)
+        permission = patch.object(hybrid, "needs_permission", return_value=False)
+        permission.start()
+        self.addCleanup(permission.stop)
+        spawn = patch.object(hybrid.subprocess, "Popen", side_effect=self.fake_process)
+        self.launch = spawn.start()
+        self.addCleanup(spawn.stop)
+
+    def fake_process(self, argv, **kwargs):
+        self.sent.append((argv, kwargs))
+        result = Path(argv[argv.index("-Out") + 1])
+        self.assertFalse(result.exists())
+        p = Mock(pid=993, returncode=self.rc)
+
+        def communicate():
+            # This must be possible in another connection while the wrapper is running.
+            with board(self.root, self.run, True) as hub:
+                self.assertTrue(hub.one("SELECT 1 FROM posts WHERE kind='dispatch'"))
+            if self.value is not None:
+                result.write_text(self.value, encoding="utf-8-sig")
+            return self.log, None
+
+        p.communicate.side_effect = communicate
+        return p
+
+    def dispatch(self, *args):
+        cmd = ["--project", str(self.root), "--run", self.run, "dispatch", *args]
+        return hybrid.dispatch(hybrid.parse(cmd))
+
+    def team(self, **options):
+        self.run = create(self.root, "Team", self.host, scope=dict(spec(), **options))
+
+    def begin(self):
+        digest = self.read("status")["digest"]
+        self.action("approve", digest=digest, confirmation="Synthetic test fixture")
+        self.action(
+            "roadmap", milestones=[{"id": "one", "title": "One", "covers": ["sources", "brief"]}]
+        )
+        self.action("begin", milestone="one", name="lead", handle="fixture-manager")
+        self.plan(task(locks=["output"]))
+
+    def test_weight_and_missing_siblings(self):
+        for host in ("claude", "codex"):
+            for effort, model in hybrid.MODELS[host].items():
+                self.assertEqual(
+                    hybrid.choose(host, "creative", effort, self.providers), (host, model)
+                )
+                self.assertEqual(hybrid.choose(host, "build", effort, {}), (host, model))
+            self.assertEqual(hybrid.choose(host, "build", "low", self.providers)[0], host)
+            self.assertEqual(hybrid.choose(host, "review", "high", self.providers)[0], "astra")
+            self.assertEqual(hybrid.choose(host, "plan", "high", self.providers)[0], "neon")
+            self.assertEqual(
+                hybrid.choose(host, "general", "high", self.providers, "native")[0], host
+            )
+            with self.assertRaises(Invalid):
+                hybrid.choose(host, "desktop", "low", {})
+            with self.assertRaises(Invalid):
+                hybrid.choose(host, "general", "medium", {}, "neon")
+        self.assertEqual(hybrid.choose("claude", "plan", "medium", self.providers)[0], "neon")
+        self.assertEqual(hybrid.choose("codex", "plan", "medium", self.providers)[0], "codex")
+        self.assertEqual(
+            hybrid.choose("codex", "plan", "medium", self.providers, "neon")[0], "neon"
+        )
+
+    def test_preview_and_native_do_not_claim_work(self):
+        self.plan(task())
+        self.assertFalse(self.dispatch("one", "build", "high")["sent"])
+        self.assertEqual(self.dispatch("one", "review", "low", "--send")["model"], "haiku")
+        self.assertFalse(self.dispatch("one", "plan", "high", "--only", "native", "--send")["sent"])
+        self.assertEqual(self.read("task", "one")["state"], "pending")
+        self.launch.assert_not_called()
+
+    def test_permission_check_happens_before_reservation(self):
+        self.plan(task())
+        with patch.object(hybrid, "needs_permission", return_value=True):
+            with self.assertRaisesRegex(Invalid, "No job started"):
+                self.dispatch("one", "build", "high", "--send")
+            self.assertFalse(self.dispatch("one", "creative", "low", "--send")["sent"])
+        self.assertFalse(self.read("member", "maker")["handle"])
+        self.assertEqual(self.read("task", "one")["state"], "pending")
+        self.launch.assert_not_called()
+
+    def test_real_binding_and_read_only_review(self):
+        self.plan(dict(task(locks=["out"]), title='Kısa rapor & $(test) "ıİ"'))
+        receipt = self.dispatch("one", "research", "high", "--send")
+        self.assertEqual(receipt["status"], "inspect")
+        self.assertEqual(receipt["account"], "agy3")
+        self.assertNotIn(self.value, json.dumps(receipt))
+        self.assertEqual(self.read("member", "maker")["model"], "neon/high")
+        self.assertEqual(self.read("task", "one")["state"], "working")
+        argv, kwargs = self.sent[0]
+        self.assertNotIn("-Account", argv)
+        self.assertNotIn("-Write", argv)
+        self.assertNotIn("$(test)", " ".join(argv))
+        self.assertNotIn("shell", kwargs)
+        self.assertIn(
+            "$(test)", Path(argv[argv.index("-PromptFile") + 1]).read_text(encoding="utf-8")
+        )
+        with self.assertRaises(Invalid):
+            self.dispatch("one", "research", "high", "--send")
+        self.action("submit", task="one", name="maker", result="Inspect the output file")
+        with self.assertRaises(Invalid):
+            self.dispatch("one", "build", "high", "--send", "--write")
+        review = self.dispatch("one", "review", "medium", "--send")
+        self.assertNotEqual(review["file"], receipt["file"])
+        self.assertEqual(review["provider"], "astra")
+        self.assertEqual(self.read("task", "one")["state"], "reviewing")
+        self.assertNotIn("-Write", self.sent[-1][0])
+        self.assertEqual(len(self.sent), 2)
+        self.action("review", task="one", name="qa", verdict="pass", evidence="Checked fixture")
+
+    def test_authorized_build_and_fresh_native_review(self):
+        (self.root / "file space").mkdir()
+        self.plan(task(locks=["file space/output", "desktop"]))
+        self.dispatch("one", "build", "medium", "--send", "--write", "--dir", "file space")
+        argv, kwargs = self.sent[0]
+        self.assertIn("-Write", argv)
+        self.assertEqual(kwargs["cwd"], self.root / "file space")
+        self.action("submit", task="one", name="maker", result="Inspect the output")
+        self.assertEqual(self.dispatch("one", "review", "high", "--send")["provider"], "claude")
+        with self.assertRaises(Invalid):
+            self.dispatch("one", "review", "high", "--only", "astra", "--send")
+        with self.assertRaises(Invalid):
+            self.dispatch("one", "desktop", "high", "--send")
+        self.assertEqual(len(self.sent), 1)
+
+    def test_no_unlocked_or_read_only_writes(self):
+        self.plan(
+            task(),
+            task("two", "researcher", "other", locks=["doc"]),
+            members=[{"name": "researcher", "role": "explorer"}],
+        )
+        for key, kind in (("one", "desktop"), ("one", "build"), ("two", "build"), ("two", "plan")):
+            with self.assertRaises(Invalid):
+                self.dispatch(key, kind, "high", "--send", "--write")
+        with self.assertRaises(Invalid):
+            self.dispatch("one", "desktop", "high", "--send")
+        self.launch.assert_not_called()
+
+    def test_invalid_directory_or_host_no_process(self):
+        self.plan(task())
+        (self.root / ".agents").mkdir()
+        for target in ("..", str(self.root), ".swarm", ".agents", "does-not-exist"):
+            with self.assertRaises(Invalid):
+                self.dispatch("one", "build", "medium", "--send", "--dir", target)
+        self.host = "codex"
+        with self.assertRaises(Invalid):
+            self.dispatch("one", "build", "medium", "--send")
+        self.launch.assert_not_called()
+
+    def test_dependency_conflict_and_spawn_failure(self):
+        self.plan(
+            task(locks=["shared"]),
+            task("two", "bob", "q2", locks=["shared/clip"]),
+            task("three", "kim", "q3", after=["one"]),
+        )
+        self.launch.side_effect = OSError("offline fixture")
+        with self.assertRaises(OSError):
+            self.dispatch("one", "build", "high", "--send")
+        self.assertFalse(self.read("member", "maker")["handle"])
+        self.assertEqual(self.read("task", "one")["state"], "pending")
+        self.launch.side_effect = self.fake_process
+        self.dispatch("one", "build", "high", "--send")
+        for key in ("two", "three"):
+            with self.assertRaises(Invalid):
+                self.dispatch(key, "build", "high", "--send")
+        self.assertEqual(len(self.sent), 1)
+
+    def test_no_replay_after_failure(self):
+        for rc, value, reason in [
+            (2, None, "quota"),
+            (3, None, "blocked"),
+            (0, " ", "blocked"),
+            (0, None, "blocked"),
+        ]:
+            self.run = create(self.root, "Retry", "claude")
+            self.plan(task())
+            self.value, self.rc = value, rc
+            answer = self.dispatch("one", "plan", "high", "--send")
+            self.assertEqual(answer["status"], reason)
+            self.assertEqual(self.read("member", "maker")["reason"], reason)
+            with self.assertRaises(Invalid):
+                self.dispatch("one", "plan", "high", "--send")
+        self.assertEqual(len(self.sent), 4)
+
+    def test_neon_needs_a_current_receipt(self):
+        self.plan(task())
+        self.log = b"[neon] account=agy exit=0 answer=old\nno final receipt\n"
+        self.assertEqual(self.dispatch("one", "plan", "high", "--send")["status"], "blocked")
+
+    def test_desktop_uses_computer_use_and_human_permission(self):
+        for status, code, verified, outcome in (
+            ("done", 0, "visible", "inspect"),
+            ("done", 0, "", "blocked"),
+            ("permission", 20, "", "permission"),
+            ("question", 21, "", "question"),
+            ("partial", 23, "", "blocked"),
+        ):
+            self.run = create(self.root, "UI", "claude")
+            self.plan(task(locks=["desktop"]))
+            self.value, self.rc = json.dumps({"status": status, "verified": verified}), code
+            self.assertEqual(self.dispatch("one", "desktop", "low", "--send")["status"], outcome)
+            self.assertIn("-ComputerUse", self.sent[-1][0])
+            self.assertNotIn("-Resume", self.sent[-1][0])
+            self.assertNotIn("-Write", self.sent[-1][0])
+
+    def test_teamwork_both_hosts_need_approved_provider_and_live_manager(self):
+        for host in ("claude", "codex"):
+            self.host = host
+            self.team(providers=["neon"])
+            with self.assertRaises(Invalid):
+                self.dispatch("one", "plan", "high", "--send")
+            self.begin()
+            self.assertEqual(self.read("status")["providers"], ["neon"])
+            self.assertEqual(self.dispatch("one", "build", "high", "--send")["provider"], host)
+            with self.assertRaises(Invalid):
+                self.dispatch("one", "build", "high", "--send", "--only", "astra")
+            self.action("pause", name="lead", reason="question")
+            with self.assertRaises(Invalid):
+                self.dispatch("one", "plan", "high", "--send")
+            self.action("resume", name="lead", note="Fixture resolved")
+            self.assertEqual(self.dispatch("one", "plan", "high", "--send")["provider"], "neon")
+        self.assertEqual(len(self.sent), 2)
+
+    def test_no_provider_without_approved_scope(self):
+        for mode in ("development", "benchmark", "demo"):
+            self.team(integrity=mode)
+            self.begin()
+            self.assertFalse(self.dispatch("one", "build", "high", "--send")["sent"])
+            with self.assertRaises(Invalid):
+                self.dispatch("one", "plan", "high", "--send", "--only", "neon")
+        for bad in (
+            {"providers": "neon"},
+            {"providers": ["invalid"]},
+            {"providers": ["neon"], "integrity": "demo"},
+        ):
+            with self.assertRaises(Invalid):
+                validate_spec(dict(spec(), **bad))
+        self.launch.assert_not_called()
+
+    def test_public_bundles_reference_the_same_dispatcher(self):
+        for host in ("claude", "codex"):
+            for skill in ("swarm", "teamwork"):
+                path = Path(__file__).resolve().parents[1] / "adapters" / host / skill / "SKILL.md"
+                text = path.read_text(encoding="utf-8")
+                self.assertIn("scripts/hybrid.py", text)
+                self.assertIn("H dispatch TASK KIND EFFORT --send", text)
+                self.assertIn("references/hybrid.md", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

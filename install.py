@@ -15,6 +15,7 @@ from pathlib import Path
 SOURCE = Path(__file__).resolve().parent
 FILES = (
     "scripts/swarm.py",
+    "scripts/hybrid.py",
     "scripts/swarm_core.py",
     "scripts/teamwork.py",
     "scripts/dashboard.py",
@@ -22,6 +23,7 @@ FILES = (
     "scripts/queue_items.py",
     "references/scale.md",
     "references/dispatch.md",
+    "references/hybrid.md",
     "references/alanlar.md",
     "web/app.js",
     "web/style.css",

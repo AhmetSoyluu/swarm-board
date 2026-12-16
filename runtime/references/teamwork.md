@@ -15,11 +15,12 @@ Ask only for unanswered decisions. Specify what the user wants, who needs it, ho
   "requirements":[{"id":"data","text":"Two primary datasets","check":"Recompute totals and inspect methods"}],
   "acceptance":"An independent reader can reproduce both totals",
   "path":"general",
-  "integrity":"development"
+  "integrity":"development",
+  "providers":["astra","neon"]
 }
 ```
 
-Choose the path based on the goal.
+Automatically list eligible installed providers for the shareable parts of a new development project in `providers`. Include any narrower sharing limits in `constraints`. Show both in the usual approval request, with no separate provider prompt. Use `[]` for private work, no external tools, `demo` or `benchmark`. A missing list on an older request authorizes native work only. Read the approved terms again on resume. Choose the path based on the goal.
 
 - `general` uses independent tracks, integration and milestone checks, including creative work and deep research.
 - `iterative` is only for a user-requested focused single change. Keep one implementation track and iterate on feedback.
@@ -38,7 +39,7 @@ Present REQUEST.md and wait. `R revise FILE` issues a new digest before executio
 ## Phase two
 
 1. As Sentinel retain the approved request, keep the user informed and launch a fresh native project orchestrator. Have it propose milestones covering every requirement. Record `R roadmap FILE` with a JSON array like `[{"id":"measure","title":"Collect and compare","covers":["data"]}]`. Then `R begin measure atlas HOST_ID` with its actual identity. For a successor use the next pending ID, a new name and a fresh context. `R handoff NAME HOST_ID "open tasks, evidence, risks"` replaces a manager mid-stage if necessary.
-2. The orchestrator delegates every unit via the host. If nested calls are unavailable, have it return dispatch requests for Sentinel to execute. Follow dispatch.md. Keep read-only explorers separate. Use one writer per resource and per-agent scratch directories. Record meaningful commands, test output references, decisions and findings without secrets. Check the latest brief and actual files on every handoff.
+2. The orchestrator returns a compact work plan to Sentinel, the sole dispatcher. Follow [routing](hybrid.md) and [dispatch](dispatch.md) within the agreed scope. Keep read-only explorers separate. Use one writer per resource and per-agent scratch directories. Record meaningful commands, test output references, decisions and findings without secrets. Check the latest brief and actual files on every handoff.
 3. When the current work has passed task reviews, launch an independent critic for correctness and completeness and an independent challenger for edge cases and failure paths. They can run in parallel. Use `R gate critic NAME HOST_ID pass "observed evidence"` and similarly for `challenger`. Record `fix` with concrete findings for failed checks. Each review needs a fresh identity. Never use a role label as an agent ID.
 4. An independent auditor then inspects the actual outputs, commands, logs and constraints. Record `R gate auditor NAME HOST_ID pass "command, outcome, evidence" --proof RELATIVE_LOG --covers data --attest real`. Repeat `--proof` for more files, `--covers` for each milestone requirement and `--attest` for each applicable rule. Use unique, immutable, nonempty evidence files in the project. The engine hashes the files. It cannot infer the truth of claims, so the auditor must actually check them.
 5. `R checkpoint "outputs, checks, risks and handoff"` seals a passed milestone. Provide only relevant artifacts to the next manager. If a review fails, record `fix`, add and complete explicit repair tasks and repeat all current gates. A failed final audit needs a fresh manager on the last milestone. Never overwrite old evidence. For changed scope stop and obtain a new scoped approval before new work.

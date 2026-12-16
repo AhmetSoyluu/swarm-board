@@ -15,6 +15,21 @@ The last two commands check a local installation. They require the corresponding
 
 The optional browser check uses the Playwright Python package and an installed Chrome or Playwright Chromium browser. All browser fixtures use a temporary directory and synthetic demo records. Run `python -I -B -X utf8 tests/browser_check.py --channel chrome`. Omit `--channel chrome` for Playwright Chromium. Supply `--screenshots DIRECTORY` for local captures. Static checks are `ruff check .`, `ruff format --check .` and `node --check runtime/web/app.js`.
 
+## Automatic routing checks on Windows
+
+With both optional integrations installed, `python verify_clients.py --hybrid` checks all four registrations on each host. Run the installed `scripts/hybrid.py doctor` in each skill directory to check trusted sibling discovery and whether the shell needs host permission. Neither check runs a model.
+
+| Layer | Result |
+| --- | --- |
+| Standard-library suite | 58 tests passed on Python 3.11 and 3.12. Routing fixtures cover model selection, host and scope checks, locks, permission failures, quota pauses and fresh independent review |
+| Registries | Both hosts reported Swarm, Teamwork, codex-astra and neon-agy. The two optional skills are installed separately |
+| Claude Code Swarm | A live production-planning and software example chose Neon and Astra without naming either. Two independent Haiku agents checked the results |
+| Codex Swarm | A live calculation exercise used three native agents. A technical task used Astra and a separate Luna verifier. A separate live research dispatch used Neon |
+| Teamwork | Both hosts created real scope records and stopped before approval. Post-approval routing was tested in isolated fixtures with no live project runs |
+| Provider boundaries | Desktop connection checks found the local tools without controlling an app. Isolated Windows fixtures checked all 12 combinations of two hosts, two skills and three routes (research, implementation and desktop) |
+
+The live examples used different tasks. They establish successful routing, with no conclusion about token savings or price. The initial Codex runs exposed a restricted Python path and a provider login environment that needed normal host approval. Windows instructions now prefer the host runtime, and the dispatcher checks for a restricted environment before taking an external assignment.
+
 ## Initial validation on Windows
 
 | Layer | Observed result |
