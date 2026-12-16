@@ -21,11 +21,14 @@ With both optional integrations installed, `python verify_clients.py --hybrid` c
 
 | Layer | Result |
 | --- | --- |
-| Standard-library suite | 62 tests passed on Python 3.11 and 3.12. Routing fixtures cover model and effort selection, host and scope checks, locks, permission failures, quota pauses and fresh independent review |
+| Standard-library suite | 72 tests passed on Python 3.11 and 3.12. Fixtures cover model selection, scope, locks, quota and permission handling, independent review, gate receipts and conditional advice |
 | Registries | Both hosts reported Swarm, Teamwork, codex-astra and neon-agy. The two optional skills are installed separately |
 | Claude Code Swarm | A live production-planning and software example chose Neon and Astra without naming either. Two independent Haiku agents checked the results |
-| Codex Swarm | In a live Sol session, Astra ran the orchestrator at low effort. A Luna worker and a separate Luna verifier confirmed 360 frames for 15 seconds at 24 fps. Earlier technical and research tasks used Astra and Neon respectively |
-| Teamwork | Both hosts created real scope records and stopped before approval. Isolated fixtures checked that Codex requires Astra at startup and handoff and accepts different effort levels for each stage. Post-approval tests used synthetic projects |
+| Codex Swarm | In a live run Astra produced two frame ranges at 24 fps. Neon independently recomputed the durations, total and boundary. The board closed after inspection without a Sol call |
+| Teamwork | Both hosts created real scope records and stopped before approval. Synthetic projects checked Astra startup and handoff, fresh Neon critic and challenger jobs, separate evidence audits, stale receipts and repair cycles |
+| Codex third opinions | Isolated tests on both installed skills recorded a Sol opinion only during review. Advice could neither issue a verdict nor close a task. These cases used simulated disagreement and agent identities |
+| Codex integration | A Windows fixture with stub providers exercised 14 dispatches across both installed skills, including desktop evidence review, Astra verification of Neon work and both Neon milestone checks |
+| Neon account handling | 37 simulated scenarios passed against an identical copy of the separately installed Neon wrapper. The tests included five-hour and weekly quota exhaustion, staying on the current profile, and stopping on login, network or ambiguous quota errors. No live quota was exhausted for testing |
 | Provider boundaries | Desktop connection checks found the local tools without controlling an app. Isolated Windows fixtures checked all 12 combinations of two hosts, two skills and three routes (research, implementation and desktop) |
 
 The live examples used different tasks. They establish successful routing, with no conclusion about token savings or price. The initial Codex runs exposed a restricted Python path and a provider login environment that needed normal host approval. Windows instructions now prefer the host runtime, and the dispatcher checks for a restricted environment before taking an external assignment.

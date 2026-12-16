@@ -23,6 +23,8 @@ MENTION = re.compile(r"(?<![\w.+@-])@([A-Za-z0-9][A-Za-z0-9_-]*)(?![\w-])")
 SYSTEM = {"coordinator", "monitor", "user", "all"}
 PAUSES = {"quota", "permission", "question", "blocked"}
 CODEX_ORCHESTRATOR = "gpt-6.3-astra"
+CODEX_ADVISOR = "gpt-6.2-sol"
+OPINION_REASONS = ("disagreement", "critical-uncertainty")
 CODEX_EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra", "persistent")
 SCHEMA = """
 CREATE TABLE info (
@@ -44,6 +46,7 @@ CREATE INDEX review_state ON tasks(reviewer,state);
 CREATE TABLE posts (
  seq INTEGER PRIMARY KEY, stamp REAL, sender TEXT, targets TEXT, kind TEXT, task TEXT,
  body TEXT, data TEXT);
+CREATE INDEX task_posts ON posts(task,kind,seq);
 CREATE TABLE scope (revision INTEGER PRIMARY KEY, spec TEXT, digest TEXT, approval TEXT,
  stage TEXT, current TEXT DEFAULT '', cycle INTEGER DEFAULT 1, repair_after INTEGER DEFAULT 0);
 CREATE TABLE milestones (ordinal INTEGER PRIMARY KEY, id TEXT UNIQUE, title TEXT,
@@ -322,6 +325,8 @@ class Hub:
         return dict(t)
 
     def add_member(self, name, role, group="", model="", state="queued"):
+        if model == CODEX_ADVISOR and self.info()["client"] == "codex":
+            need(role == "advisor", "Reserve Sol for a third opinion")
         since = self.one("SELECT coalesce(max(seq),0) FROM posts")[0]
         self.db.execute(
             """INSERT INTO members(name,role,grp,model,state,joined,seen,changed)
@@ -501,11 +506,15 @@ class Hub:
         name = ident(name)
         m = self.member(name)
         need(name not in SYSTEM and m["state"] == "queued", "Only bind queued agents")
+        if model:
+            model = label(model, "model")
+            need(
+                model != CODEX_ADVISOR or self.info()["client"] != "codex",
+                "Reserve Sol for a third opinion",
+            )
         self._native(m, handle)
         if model:
-            self.db.execute(
-                "UPDATE members SET model=? WHERE name=?", (label(model, "model"), name)
-            )
+            self.db.execute("UPDATE members SET model=? WHERE name=?", (model, name))
         self.mark(name, "waiting")
         return {"seq": self.post(name, ["coordinator"], "joined", m["role"])}
 
@@ -528,7 +537,7 @@ class Hub:
         seq = self.post("coordinator", ["all"], "lead", model + " / " + effort, data=data)
         return {"seq": seq, **data}
 
-    def check_orchestrator(self):
+    def check_orchestrator(self, *, gate=False):
         meta = self.info()
         if meta["client"] != "codex":
             return
@@ -537,7 +546,10 @@ class Hub:
                 "SELECT * FROM members WHERE role='orchestrator' AND state!='retired'"
             ) or self.member("coordinator")
         else:
-            self.team.can_plan()
+            if gate:
+                self.team.row("running", "checking")
+            else:
+                self.team.can_plan()
             manager = self.member(self.team.current()["manager"])
         need(
             manager["model"] == CODEX_ORCHESTRATOR and manager["state"] == "working",
@@ -618,7 +630,7 @@ class Hub:
         t["locks"] = self.locks(t["id"])
         return t
 
-    def start(self, task, name, handle=None):
+    def start(self, task, name, handle=None, native_reason=None):
         self.check_orchestrator()
         who = ident(name)
         t, m = self.task(ident(task)), self.member(who)
@@ -626,6 +638,21 @@ class Hub:
         need(t["state"] in ("pending", "rework", "review"), "Task not ready to start")
         need(who == t["reviewer" if review else "owner"], "Wrong assignee")
         need(m["state"] in ("waiting", "queued"), "Agent already active or paused")
+        codex = self.info()["client"] == "codex"
+        need(
+            native_reason is None or (codex and review and native_reason in ("private", "opt-out")),
+            "Native exceptions are for private or opted-out Codex reviews",
+        )
+        if codex:
+            need(m["model"] != CODEX_ADVISOR, "Reserve Sol for a third opinion")
+            if review:
+                scoped_out = self.info()["mode"] == "teamwork" and "neon" not in json.loads(
+                    self.team.row()["spec"]
+                ).get("providers", [])
+                if native_reason or scoped_out or self.producer(t).startswith("neon/"):
+                    need(m["model"] == CODEX_ORCHESTRATOR, "Bind a fresh native Astra verifier")
+                else:
+                    need(m["model"].startswith("neon/"), "Use the independent Neon review route")
         need(
             not self.one(
                 """SELECT 1 FROM deps d JOIN tasks b ON b.id=d.dep
@@ -642,7 +669,8 @@ class Hub:
         self.db.execute(
             "UPDATE tasks SET state=?, round=round+? WHERE id=?", (state, int(not review), t["id"])
         )
-        seq = self.post(who, ["coordinator"], "start", state, t["id"])
+        data = {"native_reason": native_reason} if native_reason else {}
+        seq = self.post(who, ["coordinator"], "start", state, t["id"], data)
         return {"seq": seq, "task": t["id"], "state": state}
 
     def submit(self, task, name, result):
@@ -658,17 +686,69 @@ class Hub:
             (label(result, "result", True), t["id"]),
         )
         self.mark(who, "waiting")
-        seq = self.post(who, [t["reviewer"], "coordinator"], "submit", result, t["id"])
+        data = {"producer": self.member(who)["model"]} if self.info()["client"] == "codex" else {}
+        seq = self.post(who, [t["reviewer"], "coordinator"], "submit", result, t["id"], data)
         return {"seq": seq, "awaiting": t["reviewer"]}
+
+    def producer(self, task):
+        # Replacing an owner after submission must not change who produced this version.
+        row = self.one(
+            "SELECT data FROM posts WHERE task=? AND kind='submit' ORDER BY seq DESC", task["id"]
+        )
+        if row and "producer" in (data := json.loads(row[0])):
+            return data["producer"]
+        return self.member(task["owner"], active=False)["model"]
+
+    def review_ready(self, t):
+        reviewer = self.member(t["reviewer"])
+        need(
+            t["state"] == "reviewing" and reviewer["state"] == "working",
+            "Start the assigned independent review first",
+        )
+        if self.info()["client"] == "codex" and reviewer["model"].startswith("neon/"):
+            row = self.one(
+                """SELECT kind FROM posts WHERE task=? AND sender=?
+                           AND kind IN ('start','returned') ORDER BY seq DESC""",
+                t["id"],
+                t["reviewer"],
+            )
+            need(row and row[0] == "returned", "Wait for the current Neon review receipt")
+
+    def opinion(self, subject, name, handle, reason, question, evidence, model, effort, gate=False):
+        """Record Sol's advice without changing the verifier, verdict or gate."""
+        need(
+            self.info()["client"] == "codex" and model == CODEX_ADVISOR,
+            "Third opinions require native Codex Sol",
+        )
+        need(
+            reason in OPINION_REASONS and effort in CODEX_EFFORTS,
+            "Require an unresolved disagreement or critical uncertainty and an effort",
+        )
+        self.check_orchestrator(gate=gate)
+        subject = ident(subject)
+        if gate:
+            self.team.check_neon_gate(subject, self.member(subject)["role"])
+            task = None
+        else:
+            self.review_ready(self.task(subject))
+            task = subject
+        who = self.team.fresh(name, "advisor", handle, model)
+        data = {
+            "model": model,
+            "reasoning_effort": effort,
+            "reason": reason,
+            "question": label(question, "unresolved question", True),
+            "subject": subject,
+            "gate": gate,
+        }
+        seq = self.post(who, ["coordinator"], "opinion", evidence, task, data)
+        self.mark(who, "retired", "advice recorded")
+        return {"seq": seq, "model": model, "advisory": True}
 
     def review(self, task, name, verdict, evidence):
         t, who = self.task(ident(task)), ident(name)
-        need(
-            t["state"] == "reviewing"
-            and t["reviewer"] == who
-            and self.member(who)["state"] == "working",
-            "Start the assigned independent review first",
-        )
+        need(t["reviewer"] == who, "Start the assigned independent review first")
+        self.review_ready(t)
         need(verdict in ("pass", "fix"), "Review with pass or fix")
         state = "completed" if verdict == "pass" else "rework"
         self.db.execute(
@@ -768,6 +848,19 @@ class Hub:
     def retire(self, name, reason, replace=None):
         m = self.member(ident(name))
         who = m["name"]
+        if (
+            self.info()["client"] == "codex"
+            and m["role"] in ("critic", "challenger")
+            and m["model"].startswith("neon/")
+        ):
+            need(not replace, "Reconcile this inspection, then dispatch a fresh gate")
+            self.mark(who, "retired", label(reason, "retirement reason"))
+            return {
+                "seq": self.post(
+                    "coordinator", ["all"], "retire", reason, data={"member": who, "moved": 0}
+                ),
+                "moved": 0,
+            }
         need(
             m["role"] in ("worker", "explorer", "verifier"), "Use checkpoint for a manager handoff"
         )
@@ -970,6 +1063,7 @@ class Hub:
             "start": self.start,
             "submit": self.submit,
             "review": self.review,
+            "opinion": self.opinion,
             "post": self.say,
             "ack": self.ack,
             "pause": self.pause,

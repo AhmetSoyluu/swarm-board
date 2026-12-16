@@ -52,8 +52,16 @@ class Base(unittest.TestCase):
     def submit(self, k="one", who="maker"):
         return self.action("submit", task=k, name=who, result="Real output pointer " + k)
 
+    def start_verifier(self, k, who, handle):
+        # Board-only fixtures are private. Hybrid tests exercise the actual outbound route.
+        if self.read("info")["client"] == "codex":
+            if not self.read("member", who)["handle"]:
+                self.action("bind", name=who, handle=handle, model="gpt-6.3-astra")
+            return self.action("start", task=k, name=who, handle=handle, native_reason="private")
+        return self.start(k, who, handle)
+
     def review(self, k="one", who="qa", verdict="pass", handle="native-q"):
-        self.start(k, who, handle)
+        self.start_verifier(k, who, handle)
         return self.action(
             "review", task=k, name=who, verdict=verdict, evidence="Observed result " + k
         )
@@ -142,7 +150,7 @@ class TestBoard(Base):
         self.start(handle="hidden-handle")
         self.submit()
         with self.assertRaises(Invalid):
-            self.start("one", "qa", "hidden-handle")
+            self.start_verifier("one", "qa", "hidden-handle")
         with self.assertRaises(Invalid):
             self.action("review", name="qa", task="one", verdict="pass", evidence="x")
         self.assertNotIn("hidden-handle", json.dumps(self.read("snapshot")))
@@ -241,7 +249,7 @@ class TestBoard(Base):
             self.action("bind", name="maker", handle="new")
         self.start("one", "second", "second-id")
         self.submit("one", "second")
-        self.start("one", "qa", "first-qa")
+        self.start_verifier("one", "qa", "first-qa")
         self.action("retire", name="qa", replace="new-qa", reason="lost")
         self.assertEqual(self.read("brief", "one")["result"], "Real output pointer one")
         self.review("one", "new-qa")

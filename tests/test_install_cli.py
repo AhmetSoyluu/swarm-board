@@ -163,6 +163,34 @@ class Installation(unittest.TestCase):
         self.assertEqual(self.cli("status")["usage"]["agents"], 2)
         self.assertEqual(self.cli(*start)["state"], "working")
 
+    def test_codex_private_review_and_optional_opinion_cli(self):
+        self.install(target="codex")
+        self.cli("init", "Private", "--host", "codex", "--plan", ROOT / "examples/swarm.json")
+        self.cli("lead", "--model", "gpt-6.3-astra", "--effort", "low")
+        self.cli("start", "sources", "--as", "ash", "--handle", "native-ash")
+        self.cli("submit", "sources", "Offline fixture", "--as", "ash")
+        self.cli("bind", "reed", "native-reed", "--model", "gpt-6.3-astra")
+        start = ("start", "sources", "--as", "reed")
+        self.assertIn("Neon", self.cli(*start, ok=False)["error"])
+        self.cli(*start, "--native-reason", "private")
+        advice = self.cli(
+            "opinion",
+            "sources",
+            "third",
+            "native-third",
+            "critical-uncertainty",
+            "Is a credit missing?",
+            "Two credits missing",
+            "--model",
+            "gpt-6.2-sol",
+            "--effort",
+            "medium",
+        )
+        self.assertTrue(advice["advisory"])
+        self.assertEqual(self.cli("status")["tasks"]["reviewing"], 1)
+        self.cli("review", "sources", "fix", "Missing credits", "--as", "reed")
+        self.assertEqual(self.cli("status")["tasks"]["rework"], 1)
+
     def test_codex_teamwork_manager_flags(self):
         self.install(target="codex")
         run = self.cli(

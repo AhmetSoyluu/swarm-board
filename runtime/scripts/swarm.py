@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from swarm_core import (
     CODEX_EFFORTS,
     CODEX_ORCHESTRATOR,
+    OPINION_REASONS,
     RUN,
     Invalid,
     board,
@@ -70,8 +71,23 @@ def parse(argv):
     s = cmd("start", "task")
     s.add_argument("--as", dest="name", required=True)
     s.add_argument("--handle")
+    s.add_argument("--native-reason", choices=("private", "opt-out"))
     cmd("submit", "task", "result").add_argument("--as", dest="name", required=True)
     cmd("review", "task", "verdict", "evidence").add_argument("--as", dest="name", required=True)
+    s = cmd(
+        "opinion",
+        "subject",
+        "name",
+        "handle",
+        "reason",
+        "question",
+        "evidence",
+        help="Record a fresh Codex Sol third opinion during review",
+    )
+    s.add_argument("--model", required=True)
+    s.add_argument("--effort", required=True, choices=CODEX_EFFORTS)
+    s.add_argument("--gate", action="store_true", help="Subject is the active Neon gate member")
+    s.epilog = "Allowed reasons: " + ", ".join(OPINION_REASONS)
     s = cmd("post", "text", help="mention @name, @group, or @all")
     s.add_argument("--as", dest="name", default="coordinator")
     s.add_argument("--to")
@@ -122,6 +138,7 @@ def parse(argv):
         s.add_argument("--model", required=s is lead, help="confirmed Codex orchestrator model")
         s.add_argument("--effort", required=s is lead, choices=CODEX_EFFORTS)
     s = cmd("gate", "kind", "name", "handle", "verdict", "evidence")
+    s.add_argument("--native-reason", choices=("private", "opt-out"))
     s.add_argument("--proof", dest="proofs", action="append")
     s.add_argument("--attest", action="append")
     s.add_argument("--covers", action="append")

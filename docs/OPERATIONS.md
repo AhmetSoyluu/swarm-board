@@ -4,11 +4,24 @@ The skills drive the host. The standalone CLI manages records, dispatch readines
 
 ## Codex orchestrator
 
-The installed Codex skills select native `gpt-6.3-astra` for orchestration and choose reasoning effort by workload. The lead can assign cheaper models to workers. The usual `$swarm` and `$teamwork` commands handle the following records automatically.
+The installed Codex skills select native `gpt-6.3-astra` for orchestration and choose reasoning effort by workload. Luna can perform simple mechanical work. The usual `$swarm` and `$teamwork` commands handle the following records automatically.
 
 - Swarm records `lead --model gpt-6.3-astra --effort LEVEL` before dispatch. Include `--handle HOST_ID` for a dedicated manager. Reuse that identity for continuing work. Record a new handle only after reconciling the previous manager.
 - Teamwork records the same `--model` and `--effort` flags on `begin` and `handoff`, including new milestones. Wait for human approval before launching the first manager. For older runs lacking model information, confirm the Swarm lead or use Teamwork handoff before starting more tasks.
 - `status` returns `required_orchestrator` and the most recent `last_orchestrator` when recorded. The board validates reported settings. The native host is the source of truth for the model, effort and actual agent identity. Never fabricate a record to bypass a missing model.
+
+## Codex review and escalation
+
+The installed skills use the [routing protocol](../runtime/references/hybrid.md) for every review. The dispatcher previews a route without `--send`. The following examples assume an approved shareable folder and a matching run.
+
+```sh
+python runtime/scripts/hybrid.py --project ROOT --run ID dispatch TASK review medium --dir deliverables --send
+python runtime/scripts/hybrid.py --project ROOT --run ID gate critic high --brief "Verify deliverables against the approved checklist" --dir deliverables --send
+```
+
+Do not run the second example until Teamwork task reviews pass. Inspect the result and record the gate as described in the [Teamwork protocol](../runtime/references/teamwork.md). A challenger requires its own job. Private material and opt-outs stay native. If a review is blocked, keep it open. Never retry a live job.
+
+For an unresolved dispute or critical uncertainty only, have a fresh native Sol agent examine the narrow question. The CLI records its real handle, effort, reason and evidence using `opinion` while the review is open. The command cannot approve work. The native host launches Sol and remains responsible for verifying actual model identity.
 
 ## Inspect a Swarm example manually
 
@@ -36,7 +49,7 @@ Press Ctrl+C to close the server. Use `board --terminal` for an interactive term
 | Add tasks | `plan FILE`, `next --briefs --limit AVAILABLE_SLOTS`, `brief TASK` |
 | Associate a real worker | `bind NAME HOST_ID` or include `--handle HOST_ID` on the first `start` |
 | Record execution | `start TASK --as OWNER`, `submit TASK RESULT --as OWNER` |
-| Check an output | `start TASK --as REVIEWER`, `review TASK pass EVIDENCE --as REVIEWER` or replace `pass` with `fix` |
+| Check an output | Use the review route above in Codex. For a private native review bind an independent Astra agent and use `start TASK --as REVIEWER --native-reason private`. Record `review TASK pass EVIDENCE --as REVIEWER` or replace `pass` with `fix` |
 | Send a delta | `post "@group change" --as NAME`, `routes`, `inbox NAME`, `ack NAME SEQ` |
 | Inspect changes | `events --after SEQ --limit N`, `listen --as NAME --timeout SECONDS`, `scan` |
 | Pause or recover | `pause NAME REASON --note NOTE`, `resume NAME RESOLUTION`, `retire NAME REASON --replace OTHER` |

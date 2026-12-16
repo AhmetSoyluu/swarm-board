@@ -316,13 +316,10 @@ class Team:
             for expected in json.loads(g["proofs"]):
                 need(proof(self.h.project, expected["file"]) == expected, "Recorded proof changed")
 
-    def gate(self, kind, name, handle, verdict, evidence, proofs=None, attest=None, covers=None):
+    def gate_ready(self, kind):
         row = self.row("running", "checking", "final")
-        spec = json.loads(row["spec"])
-        current = self.current()
         final = row["stage"] == "final"
         need(kind in (("success",) if final else GATES), "Wrong gate for this stage")
-        need(verdict in ("pass", "fix"), "Use pass or fix")
         need(not self.one("SELECT 1 FROM tasks WHERE state!='completed'"), "Tasks remain open")
         need(
             not self.one("SELECT 1 FROM members WHERE state='paused'"),
@@ -344,6 +341,61 @@ class Team:
         )
         if final:
             need(set(GATES) <= passed, "Incomplete gates")
+        return row
+
+    def gate_route(self, kind, row):
+        """Neon reviews shareable integrated work. Astra checks Neon-only milestones."""
+        spec = json.loads(row["spec"])
+        if (
+            self.h.info()["client"] != "codex"
+            or kind not in ("critic", "challenger")
+            or spec["integrity"] != "development"
+            or "neon" not in spec.get("providers", [])
+        ):
+            return None
+        tasks = self.db.execute("SELECT * FROM tasks WHERE milestone=?", (row["current"],))
+        if all(self.h.producer(t).startswith("neon/") for t in tasks):
+            return None
+        return {
+            "milestone": row["current"],
+            "cycle": row["cycle"],
+            "gate": kind,
+            "revision": self.one("SELECT max(created) FROM tasks")[0],
+        }
+
+    def check_neon_gate(self, name, kind):
+        row = self.gate_ready(kind)
+        stamp = self.gate_route(kind, row)
+        m = self.h.member(name)
+        receipt = self.one("SELECT data FROM posts WHERE sender=? AND kind='gate-return'", name)
+        need(
+            stamp
+            and m["role"] == kind
+            and m["state"] == "waiting"
+            and m["model"].startswith("neon/")
+            and receipt
+            and json.loads(receipt[0])["scope"] == stamp,
+            "A fresh matching Neon gate receipt is required",
+        )
+        return m
+
+    def gate(
+        self,
+        kind,
+        name,
+        handle,
+        verdict,
+        evidence,
+        proofs=None,
+        attest=None,
+        covers=None,
+        native_reason=None,
+    ):
+        row = self.gate_ready(kind)
+        spec = json.loads(row["spec"])
+        current = self.current()
+        final = row["stage"] == "final"
+        need(verdict in ("pass", "fix"), "Use pass or fix")
         proof_list = [
             proof(self.h.project, p) for p in array([] if proofs is None else proofs, "proofs")
         ]
@@ -374,7 +426,17 @@ class Team:
             )
             need(set(checked) == required, "Supply the exact verified requirement IDs")
             self.intact()
-        who = self.fresh(name, kind, handle)
+        external = self.gate_route(kind, row)
+        need(
+            native_reason is None or (external and native_reason in ("private", "opt-out")),
+            "Use a native exception only for private work or an explicit opt-out",
+        )
+        if external and not native_reason:
+            who = ident(name)
+            m = self.check_neon_gate(who, kind)
+            self.h._native(m, handle)
+        else:
+            who = self.fresh(name, kind, handle)
         data = {
             "gate": kind,
             "verdict": verdict,
@@ -384,6 +446,11 @@ class Team:
             "attest": rules,
             "proofs": proof_list,
         }
+        if external:
+            if native_reason:
+                data["native_reason"] = native_reason
+            else:
+                data["model"] = m["model"]
         seq = self.h.post(
             who,
             ["coordinator"] if final else [current["manager"], "coordinator"],

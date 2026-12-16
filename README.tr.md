@@ -49,16 +49,23 @@ Claude Code’da `/swarm hedef` veya `/teamwork hedef`, Codex’te `$swarm hedef
 | Görev | Claude Code | Codex |
 | --- | --- | --- |
 | Kısa kontrol ve biçimlendirme | Haiku | Uygunsa Luna |
-| Genel üretim ve yaratıcı çalışma | Sonnet | Uygunsa Sol |
+| Genel üretim ve yaratıcı çalışma | Sonnet | Astra |
 | Orkestratör | Proje talimatına göre Opus | Astra |
-| Zor karar veya kapsamlı inceleme | Opus | Astra |
+| Zor karar ve nihai değerlendirme | Opus | Astra |
 | Araştırma ve planlama | Orta düzeyden itibaren Neon | Yüksek düzeyden itibaren Neon |
-| Teknik uygulama veya bağımsız inceleme | Astra | Astra |
+| Teknik uygulama | Astra | Astra |
+| Bağımsız doğrulama ve eleştirel inceleme | Astra, Astra çıktılarında ayrı bir Claude ajanı | Neon |
+| Neon’un ürettiği işi kontrol etme | Göreve göre bağımsız inceleyici | Ayrı bir Astra ajanı |
+| Çözülemeyen anlaşmazlık veya kritik belirsizlik | Proje talimatına göre | Gerektiğinde üçüncü görüş için Sol |
 | Yetkilendirilmiş masaüstü işlemi | Astra Computer Use | Astra Computer Use |
 
-Codex’te Astra kullanılamazsa orkestrasyon durur. Basit kontroller için Luna ve standart işler için Sol kullanılabilir. `durum` çıktısında `required_orchestrator` gereken modeli, `last_orchestrator` son kaydedilen modeli ve eforu gösterir. Claude Code’da yöneticinin her zaman Opus olması ilgili proje talimatına bağlıdır.
+Codex’te Neon, paylaşılabilen işleri her efor düzeyinde denetler. Hataları, riskleri ve isteğe bağlı önerileri ayrı bildirir. Teamwork’te doğruluk ve kapsam kontrolü ile uç durum incelemesi iki ayrı Neon oturumunda yürütülür. Neon’un ürettiği işleri bağımsız bir Astra ajanı denetler. Son kanıt kontrolleri Codex içinde kalır.
 
-Windows’ta ayrı kurulu, güvendiğin `codex-astra` ve `neon-agy` skill’leri varsa uygun işler doğrudan onların betiklerine gider. Bu depo sağlayıcıları veya hesapları kurmaz. Her iki skill tek başına da çalışır. Uygun bir bağlantı yoksa genel işler istemcide kalır. İzin isteyen masaüstü işi ve özellikle istenen bir sağlayıcı sessizce değiştirilmez.
+Önce somut bir testle anlaşmazlığı çözmeye çalışırız. Sol yalnızca çözülemeyen bir uyuşmazlık veya sonucu etkileyen kritik bir belirsizlik için görüş verir. Son kararı Astra kanıtlara göre verir. Eksik veya başarısız bir inceleme açık kalır.
+
+Codex’te Astra kullanılamazsa orkestrasyon durur. `durum` çıktısında `required_orchestrator` gereken modeli, `last_orchestrator` son kaydedilen modeli ve eforu gösterir. Claude Code’da yöneticinin her zaman Opus olması ilgili proje talimatına bağlıdır.
+
+Windows’ta ayrı kurulu, güvendiğin `codex-astra` ve `neon-agy` skill’leri varsa uygun işler doğrudan onların betiklerine gider. Bu depo sağlayıcıları veya hesapları kurmaz. Her iki skill tek başına da çalışır. Özel veya dış paylaşıma kapalı işlerde ayrı bir yerel Astra ajanı doğrulama yapar. Neon gereken bir incelemede bağlantı yoksa sistem engeli bildirir. İzin isteyen masaüstü işi ve özellikle istenen bir sağlayıcı sessizce değiştirilmez.
 
 Teamwork, paylaşılabilecek işleri ve sağlayıcıları normal kapsam onayında gösterir. Eski kapsamlar, özel işler ve `demo` ile `benchmark` kipleri dış sağlayıcı kullanmaz. Swarm’da yalnız kendi istemcini kullanmak istersen hedefe “dış sağlayıcı kullanma” ekleyebilirsin. Masaüstü izinleri yine sana aittir. Dosya erişimi için en dar çalışma klasörünü seç. İş kapsamını ve klasör içeriğini ilgili sağlayıcı görebilir.
 

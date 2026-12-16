@@ -4,7 +4,7 @@ The lead is the only dispatcher. The original command authorizes normal delegati
 
 ## Orchestrator and worker roles
 
-In Codex the Swarm lead and all Teamwork managers always use native `gpt-6.3-astra`. Select the manager's reasoning effort for the workload and choose each worker's effort separately. Record the confirmed manager settings with `R lead` in Swarm or the model and effort flags on `R begin` and `R handoff` in Teamwork. If the required model is unavailable, stop rather than downgrading it. Keep difficult decisions and comprehensive reviews on Astra, using a fresh independent context for review.
+In Codex the Swarm lead and all Teamwork managers always use native `gpt-6.3-astra`. Select the manager's reasoning effort for the workload and choose each worker's effort separately. Record the confirmed manager settings with `R lead` in Swarm or the model and effort flags on `R begin` and `R handoff` in Teamwork. If the required model is unavailable, stop rather than downgrading it. Astra owns production and final decisions. Route reviews separately.
 
 ## Decide once per ready assignment
 
@@ -14,7 +14,7 @@ Use `R next --briefs`. Classify by needed capability, complexity and risk across
 | --- | --- |
 | `research`, `plan` | Neon for source analysis, comparisons, scenario or production planning. In Codex, keep medium and lower research or planning native unless the user explicitly requests Neon |
 | `build` | Astra for code, game systems, automation, data processing and technical production |
-| `review` | Astra for independent technical checks. Use a fresh native checker for Astra outputs, including desktop results |
+| `review` | Codex uses Neon for independent verification and critique, including desktop evidence. Claude uses Astra for technical reviews and a fresh native checker for Astra outputs |
 | `desktop` | Astra Computer Use for authorized, visible UI work in any app, including low effort |
 | `creative`, `general` | Native for design, writing and synthesis |
 | `decision` | Native judgement. In Codex use Astra regardless of effort |
@@ -22,11 +22,19 @@ Use `R next --briefs`. Classify by needed capability, complexity and risk across
 | Worker effort | Use | Claude worker | Codex worker |
 | --- | --- | --- | --- |
 | `low` | Narrow checks, extraction, formatting | `haiku` | `gpt-6-luna` |
-| `medium` | Ordinary work, focused analysis | `sonnet` | `gpt-6.2-sol` |
+| `medium` | Ordinary work, focused analysis | `sonnet` | `gpt-6.3-astra` |
 | `high` | Complex implementation, multi-source work, integration | `sonnet` | `gpt-6.3-astra` |
 | `xhigh` | Exceptional ambiguity, difficult tradeoffs or risk | `opus` | `gpt-6.3-astra` |
 
-Low effort defaults to native. Use the host tool directly for native assignments. In Claude set `Agent(model=...)` explicitly and use named teammates when supported. In Codex use a fresh context and pass the model and reasoning effort explicitly. Only routine worker assignments may fall back to an equivalent model. Use real host IDs with `R bind NAME ID --model MODEL` then `R start TASK --as NAME`, or batch both with `R apply`. Never change host settings. Keep Teamwork managers and gates native and independent.
+Low-effort production defaults to native. Use the host tool directly for native assignments. In Claude set `Agent(model=...)` explicitly and use named teammates when supported. In Codex use a fresh context and pass the model and reasoning effort explicitly. Only routine worker assignments may fall back to an equivalent model. Use real host IDs with `R bind NAME ID --model MODEL` then `R start TASK --as NAME`, or batch both with `R apply`. Never change host settings. Keep Teamwork managers native. Use the host-specific gate protocol.
+
+## Independent review in Codex
+
+1. For each submission use `H dispatch TASK review EFFORT --send` even for low effort. Run the same route for a standalone critique. Use a fresh reviewer name per attempt. In `R submit` give only sanitized output paths or the actual shareable result, objective criteria and limitations. Withhold conclusions and previous opinions. Never replay desktop actions. For a desktop result supply shareable evidence.
+2. Use Neon for an independent assessment. This exception is specific to reviews. The research and planning thresholds above still apply. For Neon-produced work the dispatcher returns native Astra. Bind the returned model with `R bind NAME HOST_ID --model gpt-6.3-astra` before `R start TASK --as NAME`. Honor native-only restrictions, private work and opt-outs with `--only native`. For private work or an explicit opt-out append `--native-reason private` or `--native-reason opt-out` to the native `R start` review. Omit this flag when checking Neon outputs or when the approved scope already excludes Neon. If required Neon is unavailable, report it and keep the task open. Never replace a failed review with Sol.
+3. Inspect the evidence. Distinguish reproducible defects, risks and suggestions. Optional improvements alone do not trigger rework. Missing evidence keeps the review open. For competing claims first run the smallest decisive check. After repairs retire any finished one-shot reviewer with a fresh replacement before a new review.
+4. Only if a disagreement remains unresolved or a critical uncertainty affects acceptance, launch a fresh read-only `spawn_agent(model="gpt-6.2-sol", reasoning_effort=LEVEL, fork_turns="none", ...)`. Give Sol the disputed point, requirements and artifacts without earlier conclusions. No routine Sol calls. Record the actual reply before the verdict with `R opinion TASK NAME HOST_ID REASON "unresolved question" "observed evidence" --model gpt-6.2-sol --effort LEVEL`. The only reasons are `disagreement` and `critical-uncertainty`. For a pending Neon milestone review replace TASK with its returned member name and append `--gate`.
+5. Astra resolves the issue from evidence. Record the assigned verifier's actual finding via `R review` or `R gate`. A third opinion has no vote or sign-off power. Never report a failed or unresolved check as passed.
 
 ## Launch a suitable specialist automatically
 
