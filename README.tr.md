@@ -48,7 +48,7 @@ Claude Code’da `/swarm hedef` veya `/teamwork hedef`, Codex’te `$swarm hedef
 
 | Görev | Claude Code | Codex |
 | --- | --- | --- |
-| Kısa kontrol ve biçimlendirme | Haiku | Uygunsa Luna |
+| Biçimlendirme, veri ayıklama ve basit görsel okuma | Haiku | Terra (`gpt-6.1-terra`) |
 | Genel üretim ve yaratıcı çalışma | Sonnet | Astra |
 | Orkestratör | Proje talimatına göre Opus | Astra |
 | Zor karar ve nihai değerlendirme | Opus | Astra |
@@ -63,7 +63,7 @@ Codex’te Neon, paylaşılabilen işleri her efor düzeyinde denetler. Hatalar�
 
 Önce somut bir testle anlaşmazlığı çözmeye çalışırız. Sol yalnızca çözülemeyen bir uyuşmazlık veya sonucu etkileyen kritik bir belirsizlik için görüş verir. Son kararı Astra kanıtlara göre verir. Eksik veya başarısız bir inceleme açık kalır.
 
-Codex’te Astra kullanılamazsa orkestrasyon durur. `durum` çıktısında `required_orchestrator` gereken modeli, `last_orchestrator` son kaydedilen modeli ve eforu gösterir. Claude Code’da yöneticinin her zaman Opus olması ilgili proje talimatına bağlıdır.
+Codex’te hafif işler için Terra kullanılır. Terra kullanılamazsa görevi uygun eforla Astra üstlenir. Yeni ve devam eden işlerde Luna’ya görev verilmez. Astra kullanılamazsa orkestrasyon durur. `durum` çıktısında `required_orchestrator` gereken modeli, `last_orchestrator` son kaydedilen modeli ve eforu gösterir. Claude Code’da yöneticinin her zaman Opus olması ilgili proje talimatına bağlıdır.
 
 Windows’ta ayrı kurulu, güvendiğin `codex-astra` ve `neon-agy` skill’leri varsa uygun işler doğrudan onların betiklerine gider. Bu depo sağlayıcıları veya hesapları kurmaz. Her iki skill tek başına da çalışır. Özel veya dış paylaşıma kapalı işlerde ayrı bir yerel Astra ajanı doğrulama yapar. Neon gereken bir incelemede bağlantı yoksa sistem engeli bildirir. İzin isteyen masaüstü işi ve özellikle istenen bir sağlayıcı sessizce değiştirilmez.
 

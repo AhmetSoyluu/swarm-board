@@ -23,6 +23,8 @@ MENTION = re.compile(r"(?<![\w.+@-])@([A-Za-z0-9][A-Za-z0-9_-]*)(?![\w-])")
 SYSTEM = {"coordinator", "monitor", "user", "all"}
 PAUSES = {"quota", "permission", "question", "blocked"}
 CODEX_ORCHESTRATOR = "gpt-6.3-astra"
+CODEX_LIGHT_WORKER = "gpt-6.1-terra"
+LUNA_MODEL = re.compile(r"\bluna\b", re.IGNORECASE)
 CODEX_ADVISOR = "gpt-6.2-sol"
 OPINION_REASONS = ("disagreement", "critical-uncertainty")
 CODEX_EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra", "persistent")
@@ -324,9 +326,20 @@ class Hub:
         need(t, "Unknown task " + task_id)
         return dict(t)
 
+    def check_member_model(self, role, model):
+        if model and self.info()["client"] == "codex":
+            need(
+                not LUNA_MODEL.search(model),
+                f"Luna is disabled. Use {CODEX_LIGHT_WORKER} for light work. "
+                "Reconcile and retire any old Luna binding before replacement.",
+            )
+            need(
+                model.casefold() != CODEX_ADVISOR or role == "advisor",
+                "Reserve Sol for a third opinion",
+            )
+
     def add_member(self, name, role, group="", model="", state="queued"):
-        if model == CODEX_ADVISOR and self.info()["client"] == "codex":
-            need(role == "advisor", "Reserve Sol for a third opinion")
+        self.check_member_model(role, model)
         since = self.one("SELECT coalesce(max(seq),0) FROM posts")[0]
         self.db.execute(
             """INSERT INTO members(name,role,grp,model,state,joined,seen,changed)
@@ -508,10 +521,7 @@ class Hub:
         need(name not in SYSTEM and m["state"] == "queued", "Only bind queued agents")
         if model:
             model = label(model, "model")
-            need(
-                model != CODEX_ADVISOR or self.info()["client"] != "codex",
-                "Reserve Sol for a third opinion",
-            )
+        self.check_member_model(m["role"], model or m["model"])
         self._native(m, handle)
         if model:
             self.db.execute("UPDATE members SET model=? WHERE name=?", (model, name))
@@ -644,7 +654,7 @@ class Hub:
             "Native exceptions are for private or opted-out Codex reviews",
         )
         if codex:
-            need(m["model"] != CODEX_ADVISOR, "Reserve Sol for a third opinion")
+            self.check_member_model(m["role"], m["model"])
             if review:
                 scoped_out = self.info()["mode"] == "teamwork" and "neon" not in json.loads(
                     self.team.row()["spec"]
@@ -838,6 +848,7 @@ class Hub:
     def resume(self, name, note):
         m = self.member(ident(name))
         need(m["state"] == "paused", "Agent is not paused")
+        self.check_member_model(m["role"], m["model"])
         row = self.one(
             "SELECT data FROM posts WHERE kind='pause' AND sender=? ORDER BY seq DESC", m["name"]
         )
@@ -881,7 +892,11 @@ class Hub:
                     not self.one("SELECT 1 FROM members WHERE grp=?", other),
                     "Name conflicts with group",
                 )
-                self.add_member(other, m["role"], m["grp"], m["model"])
+                model = m["model"]
+                if self.info()["client"] == "codex" and LUNA_MODEL.search(model):
+                    # Never relabel an old identity. Bind the replacement to its actual model.
+                    model = ""
+                self.add_member(other, m["role"], m["grp"], model)
             for task, state in open_items:
                 if role == "owner" and state == "working":
                     state = "rework"

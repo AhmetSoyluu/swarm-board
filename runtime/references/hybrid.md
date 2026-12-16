@@ -21,12 +21,14 @@ Use `R next --briefs`. Classify by needed capability, complexity and risk across
 
 | Worker effort | Use | Claude worker | Codex worker |
 | --- | --- | --- | --- |
-| `low` | Narrow checks, extraction, formatting | `haiku` | `gpt-6-luna` |
+| `low` | Extraction, formatting and simple visual interpretation | `haiku` | `gpt-6.1-terra` |
 | `medium` | Ordinary work, focused analysis | `sonnet` | `gpt-6.3-astra` |
 | `high` | Complex implementation, multi-source work, integration | `sonnet` | `gpt-6.3-astra` |
 | `xhigh` | Exceptional ambiguity, difficult tradeoffs or risk | `opus` | `gpt-6.3-astra` |
 
-Low-effort production defaults to native. Use the host tool directly for native assignments. In Claude set `Agent(model=...)` explicitly and use named teammates when supported. In Codex use a fresh context and pass the model and reasoning effort explicitly. Only routine worker assignments may fall back to an equivalent model. Use real host IDs with `R bind NAME ID --model MODEL` then `R start TASK --as NAME`, or batch both with `R apply`. Never change host settings. Keep Teamwork managers native. Use the host-specific gate protocol.
+Low-effort production defaults to native. Use the host tool directly for native assignments. In Claude set `Agent(model=...)` explicitly and use named teammates when supported. In Codex use a fresh context and pass the model and reasoning effort explicitly. In Claude only routine worker assignments may fall back to an equivalent model. Use real host IDs with `R bind NAME ID --model MODEL` then `R start TASK --as NAME`, or batch both with `R apply`. Never change host settings. Keep Teamwork managers native. Use the host-specific gate protocol.
+
+In Codex use `gpt-6.1-terra` for light production, including reading a screenshot. Use native Astra if Terra is unavailable and report the substitution. Never dispatch Luna, including on resume. Check old bindings before reusing a worker. For a legacy Luna agent, reconcile previous work, confirm the old job has stopped, then use `R retire OLD "reason" --replace NEW` and bind the new identity to its actual model. Keep prior completed work. Authorized desktop control, independent reviews and decisions follow their own routes even at low effort.
 
 ## Independent review in Codex
 

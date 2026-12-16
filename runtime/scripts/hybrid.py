@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from swarm_core import (  # noqa: E402
     CODEX_ADVISOR,
+    CODEX_LIGHT_WORKER,
     CODEX_ORCHESTRATOR,
     Invalid,
     board,
@@ -30,7 +31,7 @@ from swarm_core import (  # noqa: E402
 MODELS = {
     "claude": {"low": "haiku", "medium": "sonnet", "high": "sonnet", "xhigh": "opus"},
     "codex": {
-        "low": "gpt-6-luna",
+        "low": CODEX_LIGHT_WORKER,
         "medium": CODEX_ORCHESTRATOR,
         "high": CODEX_ORCHESTRATOR,
         "xhigh": CODEX_ORCHESTRATOR,
@@ -304,6 +305,8 @@ def dispatch(opts):
         name = task["reviewer" if review else "owner"]
         member = h.member(name)
         need(member["state"] in ("queued", "waiting"), "Member busy or paused")
+        if member["handle"]:
+            h.check_member_model(member["role"], member["model"])
         need(
             not opts.write or (member["role"] == "worker" and task["locks"]),
             "Write requires a locked worker task",

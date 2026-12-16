@@ -41,7 +41,7 @@ The installer leaves global configuration, API keys, models, native concurrency 
 
 ### Automatic routing on both hosts
 
-Give either command a goal. Codex always uses native Astra (`gpt-6.3-astra`) for the Swarm orchestrator, every Teamwork manager and their replacements. The host chooses the reasoning effort for each workload. A small plan can run on Astra at low effort. Astra handles production and final decisions. Luna can handle simple mechanical work. If Astra is unavailable, orchestration pauses. The main model and global settings stay unchanged.
+Give either command a goal. Codex always uses native Astra (`gpt-6.3-astra`) for the Swarm orchestrator, every Teamwork manager and their replacements. The host chooses the reasoning effort for each workload. A small plan can run on Astra at low effort. Astra handles production and final decisions. Terra (`gpt-6.1-terra`) handles light work such as formatting, field extraction and interpreting screenshots. If Terra is unavailable, the host uses native Astra. Codex excludes Luna from new and resumed assignments. If Astra is unavailable, orchestration pauses. The main model and global settings stay unchanged.
 
 In Codex, Neon provides read-only independent verification and critical review of shareable work at every effort level. A fresh native Astra checks Neon outputs and handles private or native-only reviews. Teamwork uses separate Neon critic and challenger calls followed by independent native audits. A missing required reviewer blocks acceptance. Sol (`gpt-6.2-sol`) gives a third opinion only for unresolved disagreement or critical uncertainty. Astra evaluates the evidence and makes the final decision.
 

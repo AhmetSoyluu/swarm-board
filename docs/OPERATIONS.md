@@ -4,7 +4,7 @@ The skills drive the host. The standalone CLI manages records, dispatch readines
 
 ## Codex orchestrator
 
-The installed Codex skills select native `gpt-6.3-astra` for orchestration and choose reasoning effort by workload. Luna can perform simple mechanical work. The usual `$swarm` and `$teamwork` commands handle the following records automatically.
+The installed Codex skills select native `gpt-6.3-astra` for orchestration and choose reasoning effort by workload. Use `gpt-6.1-terra` for light work. If unavailable, use native Astra. A legacy Luna binding must be reconciled and retired before reassigning any unfinished tasks to a fresh agent. The usual `$swarm` and `$teamwork` commands handle the following records automatically.
 
 - Swarm records `lead --model gpt-6.3-astra --effort LEVEL` before dispatch. Include `--handle HOST_ID` for a dedicated manager. Reuse that identity for continuing work. Record a new handle only after reconciling the previous manager.
 - Teamwork records the same `--model` and `--effort` flags on `begin` and `handoff`, including new milestones. Wait for human approval before launching the first manager. For older runs lacking model information, confirm the Swarm lead or use Teamwork handoff before starting more tasks.

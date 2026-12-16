@@ -113,7 +113,7 @@ class Routing(Base):
             answer = self.dispatch("one", "decision", effort, "--send")
             self.assertEqual((answer["model"], answer["effort"]), ("gpt-6.3-astra", effort))
             self.assertFalse(answer["sent"])
-        self.assertEqual(self.dispatch("one", "general", "low")["model"], "gpt-6-luna")
+        self.assertEqual(self.dispatch("one", "general", "low")["model"], "gpt-6.1-terra")
         self.assertEqual(self.dispatch("one", "general", "medium")["model"], "gpt-6.3-astra")
         self.assertEqual(
             self.dispatch("one", "review", "high", "--only", "native")["model"], "gpt-6.3-astra"
@@ -129,6 +129,56 @@ class Routing(Base):
             self.run = create(self.root, "Review", self.host)
             self.action("lead", model="gpt-6.3-astra", effort="low")
             self.plan(task(locks=["output", "desktop"]))
+
+    def test_codex_terra_is_light_worker_in_both_modes(self):
+        for team in (False, True):
+            self.codex_work(team=team)
+            for kind in ("general", "creative", "research", "plan", "build"):
+                with self.subTest(team=team, kind=kind):
+                    route = self.dispatch("one", kind, "low", "--send")
+                    self.assertEqual(
+                        (route["provider"], route["model"], route["sent"]),
+                        ("codex", "gpt-6.1-terra", False),
+                    )
+            self.assertEqual(self.dispatch("one", "decision", "low")["model"], "gpt-6.3-astra")
+            self.assertEqual(self.dispatch("one", "review", "low")["provider"], "neon")
+            self.action("bind", name="maker", handle="worker-id", model="gpt-6.1-terra")
+            self.start(handle=None)
+            self.submit()
+            self.assertEqual(self.dispatch("one", "review", "medium")["provider"], "neon")
+        self.assertEqual(hybrid.choose("codex", "desktop", "low", self.providers)[0], "astra")
+        self.assertEqual(
+            hybrid.choose("claude", "general", "low", self.providers), ("claude", "haiku")
+        )
+        self.launch.assert_not_called()
+
+    def test_codex_never_reuses_a_legacy_luna_binding(self):
+        for team in (False, True):
+            self.codex_work(team=team)
+            for old in ("gpt-6-luna", "gpt-5.6-luna", "Luna"):
+                with self.assertRaisesRegex(Invalid, "terra"):
+                    self.action("bind", name="maker", handle="old", model=old)
+                with self.assertRaisesRegex(Invalid, "terra"):
+                    self.action("plan", plan={"members": [{"name": "old", "model": old}]})
+            self.action("bind", name="maker", handle="legacy-host-id")
+            # Simulate a valid board saved before the upgrade.
+            with board(self.root, self.run, True) as h:
+                h.db.execute("UPDATE members SET model='gpt-6-luna' WHERE name='maker'")
+            with self.assertRaisesRegex(Invalid, "terra"):
+                self.dispatch("one", "general", "low", "--send")
+            with self.assertRaisesRegex(Invalid, "terra"):
+                self.start(handle=None)
+            self.action("pause", name="maker", reason="blocked")
+            with self.assertRaisesRegex(Invalid, "terra"):
+                self.action("resume", name="maker", note="reconnect")
+            self.action("retire", name="maker", reason="Reconciled", replace="fresh")
+            self.assertEqual(self.read("member", "maker", False)["model"], "gpt-6-luna")
+            self.assertFalse(self.read("member", "fresh")["handle"])
+            route = self.dispatch("one", "general", "low")
+            self.assertEqual(route["model"], "gpt-6.1-terra")
+            self.action("bind", name="fresh", handle="new-host-id", model=route["model"])
+            self.start(who="fresh", handle=None)
+        self.launch.assert_not_called()
 
     def opinion(self, **kw):
         params = dict(
