@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Swarm Board</title>
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="feed" viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4ZM8 8h8M8 12h5" /></symbol>
+      <symbol id="tasks" viewBox="0 0 24 24">
+        <path d="m3 7 2 2 4-5m-6 13 2 2 4-5M13 7h8m-8 10h8" />
+      </symbol>
+      <symbol id="graph" viewBox="0 0 24 24">
+        <circle cx="12" cy="5" r="3" />
+        <circle cx="5" cy="18" r="3" />
+        <circle cx="19" cy="18" r="3" />
+        <path d="m10 8-4 7M14 8l4 7m-10 3h8" />
+      </symbol>
+      <symbol id="plan" viewBox="0 0 24 24">
+        <path d="M5 3h10l4 4v14H5zM8 10h7M8 14h7M8 18h4" />
+      </symbol>
+      <symbol id="lens" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="6.5" />
+        <path d="m15 15 6 6" />
+      </symbol>
+      <symbol id="send" viewBox="0 0 24 24"><path d="m3 10 18-7-7 18-3-8-8-3Zm8 3 10-10" /></symbol>
+      <symbol id="panel" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M10 4v16" />
+      </symbol>
+      <symbol id="zoom" viewBox="0 0 24 24">
+        <path d="M3 10V4h6m6 0h6v6m0 4v6h-6m-6 0H3v-6" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="brand"><img src="mark.svg" width="34" height="34" alt="" />Swarm Board</div>
+      <span id="mode">Local</span><span id="demo" hidden>DEMO</span>
+      <span id="connection" role="status">•••</span>
+      <button id="language" title="English / Türkçe">TR</button>
+      <button id="keys" aria-label="Keyboard shortcuts">?</button>
+    </header>
+    <section id="hero">
+      <div class="hero-title">
+        <div class="eyebrow" id="context"></div>
+        <h1 id="title">Swarm Board</h1>
+      </div>
+      <div class="metrics" id="summary"></div>
+    </section>
+    <main>
+      <aside class="pane roster" tabindex="-1">
+        <div class="row cap">
+          <h2 data-t="members"></h2>
+          <span id="people" class="count"></span>
+          <button class="tiny right" id="clear" data-t="all"></button>
+        </div>
+        <div id="rosterList" class="scroll"></div>
+      </aside>
+      <section class="pane center" tabindex="-1">
+        <nav>
+          <button id="rosterButton" class="icon" aria-label="Members">
+            <svg><use href="#panel" /></svg>
+          </button>
+          <button data-view="stream">
+            <svg><use href="#feed" /></svg><span data-t="board"></span>
+          </button>
+          <button data-view="work">
+            <svg><use href="#tasks" /></svg><span data-t="tasks"></span>
+          </button>
+          <button data-view="map">
+            <svg><use href="#graph" /></svg><span data-t="graph"></span>
+          </button>
+          <button data-view="project" hidden>
+            <svg><use href="#plan" /></svg><span data-t="plan"></span>
+          </button>
+          <button id="zoomButton" class="icon right" aria-label="Zoom">
+            <svg><use href="#zoom" /></svg>
+          </button>
+        </nav>
+        <div class="row tools" id="tools">
+          <label class="search"
+            ><svg><use href="#lens" /></svg
+            ><input id="query" type="search" autocomplete="off" aria-label="Search"
+          /></label>
+          <button id="filter" hidden></button
+          ><select id="category" aria-label="Filter"></select>
+          <button id="follow" aria-pressed="true" data-t="follow"></button>
+        </div>
+        <div id="content" class="scroll" tabindex="0"></div>
+        <form id="compose">
+          <div class="row">
+            <select id="recipient" aria-label="Recipient"></select>
+            <input id="message" required maxlength="7000" autocomplete="off" aria-label="Message" />
+            <button type="submit" aria-label="Send">
+              <svg><use href="#send" /></svg>
+            </button>
+          </div>
+          <small id="hint" role="status" data-t="route"></small>
+        </form>
+      </section>
+      <aside class="pane details" tabindex="-1">
+        <div class="row cap">
+          <h2 data-t="details"></h2>
+          <button class="tiny right" id="close" data-t="close"></button>
+        </div>
+        <div id="detailBody" class="scroll"></div>
+      </aside>
+    </main>
+    <footer><span id="line"></span><span id="local" data-t="local"></span></footer>
+    <dialog id="dialog">
+      <form method="dialog"><button class="right">×</button></form>
+      <h2 data-t="keys"></h2>
+      <div id="help"></div>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Teamwork"
+  short_description: "Scope and verify a multi-stage project"
+  default_prompt: "Use $teamwork to scope my project and ask me to approve the requirements before execution."
+policy:
+  allow_implicit_invocation: false

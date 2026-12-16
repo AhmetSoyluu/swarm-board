@@ -1,0 +1,39 @@
+{
+  "members": [
+    {
+      "name": "scout",
+      "role": "explorer"
+    },
+    {
+      "name": "research"
+    },
+    {
+      "name": "review",
+      "role": "verifier"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "trace",
+      "title": "Identify suitable datasets",
+      "avoid": "Read only, no changes to inputs",
+      "check": "Two independent primary sources with methodology",
+      "owner": "scout",
+      "reviewer": "review"
+    },
+    {
+      "id": "normalize",
+      "title": "Record the source table in evidence.csv",
+      "avoid": "Only write evidence.csv",
+      "check": "Units, coverage, methods and dates checked against both originals",
+      "after": [
+        "trace"
+      ],
+      "locks": [
+        "evidence.csv"
+      ],
+      "owner": "research",
+      "reviewer": "review"
+    }
+  ]
+}

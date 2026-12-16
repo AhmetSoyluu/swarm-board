@@ -1,0 +1,17 @@
+[
+  {
+    "id": "collect",
+    "title": "Evidence and data quality",
+    "covers": [
+      "sources"
+    ]
+  },
+  {
+    "id": "publish",
+    "title": "Prepare the local brief and validate its presentation",
+    "covers": [
+      "brief",
+      "sources"
+    ]
+  }
+]

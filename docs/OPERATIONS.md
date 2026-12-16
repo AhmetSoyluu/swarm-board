@@ -1,0 +1,62 @@
+# Operating a local board
+
+The skills drive the host. The standalone CLI manages records, dispatch readiness, messaging, review gates and local views. It does not start an AI process. Use the executable installed with a skill, or `runtime/scripts/swarm.py` from the checkout. Pass global options **before** a subcommand. `python -I -B -X utf8 runtime/scripts/swarm.py --help` lists commands. Use a trusted project directory.
+
+## Inspect a Swarm example manually
+
+These PowerShell commands use the repository example and your current folder. They create local records only.
+
+```powershell
+$cli = "runtime/scripts/swarm.py"
+$job = python -I -B -X utf8 $cli init "Footage review" --host demo --plan examples/swarm.json | ConvertFrom-Json
+python -I -B -X utf8 $cli --run $job.id next --briefs
+python -I -B -X utf8 $cli --run $job.id line
+python -I -B -X utf8 $cli --run $job.id board --open
+```
+
+Press Ctrl+C to close the server. Use `board --terminal` for an interactive terminal, or pipe that command for a single plain snapshot. `board` by itself prints a private loopback URL for the local user. Never share that link. The browser uses a per-launch key in the fragment and removes the fragment after opening. If the process restarts, open the new link.
+
+## Commands at a glance
+
+| Need | Command after the global options |
+| --- | --- |
+| Identify work | `list`, `status`, `line` |
+| Start a Swarm | `init TITLE --host claude --plan FILE` |
+| Draft a Teamwork request | `teamwork TITLE --host codex --scope FILE` with global `--project DIRECTORY` |
+| Edit and approve | `revise FILE`, then a separate `approve DIGEST CONFIRMATION` from actual user consent |
+| Prepare milestones | `roadmap FILE`, `begin MILESTONE NAME HOST_ID` |
+| Add tasks | `plan FILE`, `next --briefs --limit AVAILABLE_SLOTS`, `brief TASK` |
+| Associate a real worker | `bind NAME HOST_ID` or include `--handle HOST_ID` on the first `start` |
+| Record execution | `start TASK --as OWNER`, `submit TASK RESULT --as OWNER` |
+| Check an output | `start TASK --as REVIEWER`, `review TASK pass EVIDENCE --as REVIEWER` or replace `pass` with `fix` |
+| Send a delta | `post "@group change" --as NAME`, `routes`, `inbox NAME`, `ack NAME SEQ` |
+| Inspect changes | `events --after SEQ --limit N`, `listen --as NAME --timeout SECONDS`, `scan` |
+| Pause or recover | `pause NAME REASON --note NOTE`, `resume NAME RESOLUTION`, `retire NAME REASON --replace OTHER` |
+| Run an audit | `gate KIND NAME HOST_ID pass EVIDENCE` and the required proof flags |
+| Hand over work | `handoff NEW_NAME HOST_ID SUMMARY` during a milestone, or `checkpoint SUMMARY` followed by `begin` |
+| View or close | `board --open`, `scratch NAME`, `artifacts`, `finish SUMMARY` |
+| Record actual totals | `usage NAME INPUT_TOKENS OUTPUT_TOKENS` |
+
+Use the [dispatch guide](../runtime/references/dispatch.md) for delegation, readiness, locking, receipts, membership and compact JSON actions. [Teamwork protocol](../runtime/references/teamwork.md) covers the structured interview, integrity modes, required flags and repair cycle. Sample inputs include a [video work plan](../examples/swarm.json), [research brief](../examples/scope.json), [milestones](../examples/roadmap.json) and [initial research tasks](../examples/collect.json).
+
+## Resume and transfer
+
+The installed adapters select their own host session, even when both environment variables are inherited. Specify `--session LABEL` to use a different stable label. `--mode teamwork list` can discover a session's dedicated workspaces directly under `teamwork_projects/`. For an intentional handoff across conversations or clients, pass the actual `--project PATH --run ID`. Recheck the original authorization, workspace and artifacts before resuming. No global latest-run pointer is used.
+
+The database is authoritative. The generated `REQUEST.md`, `PLAN.md` and `PROGRESS.md` are readable views inside `.swarm/<run-id>/`. Edits to the views are overwritten. Use `revise` before execution to change the actual brief. Keep the original approved path. Proof files must be unique nonempty regular files inside the project. Store substantive new verification results in each. An auditor must inspect their content. Never modify or repurpose an earlier log.
+
+## Boundaries and recovery
+
+- A host that lacks native delegation can still display a board. Queued roles are proposals. Always reconcile with real host responses. Direct private messages and native approval prompts stay in the host.
+- Handle hashes prevent accidental reuse of the same recorded ID. The coordinator supplies those IDs. Local participants can write records and have ordinary filesystem access. No cryptographic identity or OS sandbox is provided.
+- One dispatcher should control each run. Only the local coordinator should apply operation files. The dashboard can post plain steering notes. A note is not consent. A running host must relay the message. Read and acknowledge steering before closing.
+- Native capacity can be smaller than the desired team. Keep undispatched units pending. Do not rotate accounts. Reconcile side effects before retries. Use a new identity to replace a retired worker.
+- For long inventories use [the optional batch ledger](../runtime/references/scale.md). It is a separate accounting tool. It cannot launch agents. The read-only `board.py` helper handles older labelled Claude task records when present.
+- The idle monitor executes only during `scan`, `listen` or an active board. It posts a local alert. It never consumes model tokens or runs an unattended repair. A closed process can be restarted against the same run.
+- Generated views describe events recorded by the coordinator. There is no automatic capture of unrelated shell history, application input, private prompts or model conversations.
+
+## Keys
+
+The browser supports `j`/`k`, arrows, `g`/`G`, Enter, Space, `[`/`]`, `f`, `p`, Tab, Shift+Tab, `z`, `o`, Escape and `?`. Press `m` to compose. In the graph use the timeline to rewind, step or play. The terminal offers read-only navigation and search. Press `q` to exit. Host-specific keyboard shortcuts are left untouched.
+
+[Mobile board preview](mobile.png)

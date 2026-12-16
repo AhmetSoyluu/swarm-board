@@ -1,0 +1,171 @@
+import contextlib
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "runtime" / "scripts"))
+from swarm import run_cli
+from swarm_core import Invalid
+
+import install
+
+
+class Installation(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.home = Path(d.name).resolve()
+        self.project = self.home / "some project"
+        self.project.mkdir()
+        self.codex = self.home / ".agents/skills/swarm"
+        self.claude = self.home / ".claude/skills/swarm"
+        self.out = io.StringIO()
+
+    def install(self, *args, **kw):
+        with contextlib.redirect_stdout(self.out):
+            return install.install(*args, home=self.home, **kw)
+
+    def cli(self, *args, folder=None, ok=True, stdin=None):
+        f = (folder or self.codex) / "scripts/swarm.py"
+        env = dict(os.environ, CLAUDE_SESSION_ID="claude-session", CODEX_THREAD_ID="codex-thread")
+        p = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                "-B",
+                "-X",
+                "utf8",
+                str(f),
+                "--project",
+                str(self.project),
+                *map(str, args),
+            ],
+            input=stdin,
+            encoding="utf-8",
+            capture_output=True,
+            timeout=20,
+            env=env,
+        )
+        self.assertEqual(p.returncode, 0 if ok else 2, p.stderr)
+        return json.loads(p.stdout) if ok else json.loads(p.stderr)
+
+    def test_dry_run_no_host_settings(self):
+        self.assertEqual(self.install(dry_run=True), 0)
+        self.assertEqual(self.install(check=True), 1)
+        self.assertFalse(self.codex.exists())
+        self.assertEqual(self.install(), 0)
+        self.assertEqual(self.install(check=True), 0)
+        self.assertFalse((self.home / ".claude/settings.json").exists())
+        self.assertFalse((self.home / ".codex/config.toml").exists())
+        for folder in (self.codex, self.claude):
+            for name in ("swarm", "teamwork"):
+                target = folder.parent / name
+                text = (target / "SKILL.md").read_text(encoding="utf8")
+                self.assertIn(f"name: {name}", text)
+                self.assertTrue((target / "web/app.js").is_file())
+                self.assertTrue((target / "references/dispatch.md").is_file())
+                if name == "teamwork":
+                    self.assertTrue((target / "references/teamwork.md").is_file())
+                if folder == self.codex:
+                    self.assertIn(
+                        "allow_implicit_invocation: false",
+                        (target / "agents/openai.yaml").read_text(),
+                    )
+                else:
+                    self.assertIn("disable-model-invocation: true", text)
+                    self.assertEqual(text.count("$ARGUMENTS"), 1)
+
+    def test_exact_backup_and_idempotence(self):
+        self.claude.mkdir(parents=True)
+        (self.claude / "local").write_bytes(b"keep")
+        with self.assertRaises(ValueError):
+            self.install()
+        self.assertEqual((self.claude / "local").read_bytes(), b"keep")
+        self.install(upgrade=True)
+        self.install(upgrade=True)
+        backups = list((self.home / ".claude/swarm-board-backups").glob("*/swarm/local"))
+        self.assertEqual([p.read_bytes() for p in backups], [b"keep"])
+        self.assertEqual(self.install(check=True), 0)
+        (self.codex / "SKILL.md").write_bytes(b"drift")
+        self.assertEqual(self.install(check=True), 1)
+
+    def test_rollback_when_a_later_target_fails(self):
+        self.claude.mkdir(parents=True)
+        (self.claude / "local").write_bytes(b"before")
+        rename = Path.rename
+
+        def fault(path, target):
+            if target == self.codex:
+                raise OSError("simulated write failure")
+            return rename(path, target)
+
+        with patch.object(Path, "rename", fault):
+            with self.assertRaises(OSError):
+                self.install(upgrade=True)
+        self.assertEqual((self.claude / "local").read_bytes(), b"before")
+        self.assertFalse((self.claude.parent / "teamwork").exists())
+
+    def test_session_environment_is_host_specific(self):
+        self.install()
+        a = self.cli("init", "Chrome", "--host", "codex")
+        b = self.cli("init", "Studio", "--host", "claude", folder=self.claude)
+        self.assertNotEqual(a["id"], b["id"])
+        self.assertEqual(self.cli("status")["id"], a["id"])
+        self.assertEqual(self.cli("status", folder=self.claude)["id"], b["id"])
+        self.assertEqual(
+            self.cli("--session", "codex-thread", "status", folder=self.claude)["id"], a["id"]
+        )
+        self.assertEqual(self.cli("--run", a["id"], "status", folder=self.claude)["id"], a["id"])
+
+    def test_cli_and_inert_unicode(self):
+        self.install(target="codex")
+        self.cli("init", "Işık ve renk", "--plan", ROOT / "examples/swarm.json")
+        self.assertEqual(len(self.cli("next")), 2)
+        args = ["--key", "unique", "apply", "-"]
+        payload = '[{"op":"post","name":"user","to":"iris","text":"Bir not <script>"}]'
+        a = self.cli(*args, stdin=payload)
+        self.assertEqual(a, self.cli(*args, stdin=payload))
+        messages = self.cli("listen", "--as", "coordinator", "--timeout", "0")["events"]
+        self.assertTrue(any("Bir not" in x["body"] for x in messages))
+        self.assertIn("error", self.cli("apply", "-", ok=False, stdin='[{"op":"approve"}]'))
+        self.assertIn("error", self.cli("post", "@unknown test", ok=False))
+
+    def test_default_child_workspace_and_artifacts(self):
+        base = ["--session", "fixture", "--project", str(self.project)]
+        nested = [
+            "--session",
+            "fixture",
+            "--project",
+            str(self.project / "teamwork_projects" / "one"),
+        ]
+        with self.assertRaises(Invalid):
+            run_cli(["teamwork", "draft", "--scope", str(ROOT / "examples/scope.json")])
+        new = run_cli(nested + ["teamwork", "draft", "--scope", str(ROOT / "examples/scope.json")])
+        path = Path(new["artifacts"])
+        self.assertTrue((path / "REQUEST.md").is_file())
+        self.assertEqual(run_cli(base + ["--mode", "teamwork", "status"])["id"], new["id"])
+        run_cli(base + ["--run", new["id"], "approve", new["digest"], "fixture approval"])
+        self.assertIn("fixture approval", (path / "REQUEST.md").read_text(encoding="utf8"))
+        self.assertEqual(run_cli(base + ["list"])[0]["workspace"], "teamwork_projects/one")
+        run_cli(nested + ["teamwork", "second", "--scope", str(ROOT / "examples/scope.json")])
+        with self.assertRaises(Invalid):
+            run_cli(base + ["--mode", "teamwork", "status"])
+
+    def test_non_host_relative_home_and_invalid_targets(self):
+        self.claude.parent.mkdir(parents=True)
+        self.claude.write_bytes(b"preserved")
+        with self.assertRaises(ValueError):
+            self.install(upgrade=True)
+        self.assertEqual(self.claude.read_bytes(), b"preserved")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,21 @@
+{
+  "objective": "Prepare a reproducible research digest about urban heat for a neighbourhood meeting.",
+  "purpose": "Inform the choice of two pilot sites",
+  "audience": "Residents and city planners",
+  "constraints": "Use public data, record uncertainties and keep draft material local.",
+  "requirements": [
+    {
+      "id": "sources",
+      "text": "Use two independent primary datasets.",
+      "check": "Each row has a source URL, date, unit and an accessible methodology."
+    },
+    {
+      "id": "brief",
+      "text": "Deliver a one-page accessible comparison.",
+      "check": "A reader can reproduce the rankings and identify limitations."
+    }
+  ],
+  "acceptance": "Review all citations, recompute the rankings and inspect the exported page.",
+  "path": "general",
+  "integrity": "development"
+}

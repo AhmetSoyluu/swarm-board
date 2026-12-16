@@ -1,0 +1,58 @@
+{
+  "members": [
+    {
+      "name": "iris",
+      "group": "visual"
+    },
+    {
+      "name": "lumen",
+      "group": "visual"
+    },
+    {
+      "name": "ash",
+      "role": "explorer",
+      "group": "research"
+    },
+    {
+      "name": "reed",
+      "role": "verifier"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "sources",
+      "title": "Identify licensed footage and record credit lines",
+      "owner": "ash",
+      "reviewer": "reed",
+      "avoid": "Read only. Do not download or publish anything.",
+      "check": "Each selected clip has an author, licence and URL"
+    },
+    {
+      "id": "grade",
+      "title": "Prepare the colour treatment and style frames",
+      "owner": "iris",
+      "reviewer": "reed",
+      "avoid": "No changes to the master timeline",
+      "check": "Three labelled stills open with matching dimensions",
+      "locks": [
+        "frames"
+      ]
+    },
+    {
+      "id": "cut",
+      "title": "Assemble the 30 second cut",
+      "owner": "lumen",
+      "reviewer": "reed",
+      "avoid": "Keep source media unchanged",
+      "check": "Rendered duration is 30 seconds and credits match the source list",
+      "locks": [
+        "editor",
+        "timeline"
+      ],
+      "after": [
+        "grade",
+        "sources"
+      ]
+    }
+  ]
+}
