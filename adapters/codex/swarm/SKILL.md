@@ -21,7 +21,11 @@ If no goal follows the command, use the clear current request or ask only for th
 
 Read [hybrid routing](references/hybrid.md) once. Use `python -I -B -X utf8 "<absolute skill directory>/scripts/hybrid.py" --project "<root>" --run ID` as H. Classify each ready assignment yourself. **Run** `H dispatch TASK KIND EFFORT --send` for suitable external work, even when the user only typed `$swarm`. Use Neon for research and planning, Astra for implementation, technical review and authorized desktop interaction. Respect opt-outs and privacy. When the sandbox blocks network or provider login access, use the host's normal approval flow for the scoped external launch. Keep board management and diagnostics local. Never replay an already sent job.
 
-This skill explicitly requests native subagent delegation for native assignments when permitted. Use `spawn_agent` with `fork_turns="none"`, a self-contained prompt and the least expensive suitable available model and reasoning effort. Check the host model list once when available. Use real IDs and the host's messaging and follow-up tools. Preserve the main model, permissions and concurrency. Never run the same assignment twice.
+## Astra orchestration
+
+For actual work, use the current lead only when its confirmed model and effort match the chosen Astra settings. Otherwise launch a dedicated native Astra manager to plan and direct the work. This skill explicitly requests native delegation. Use `spawn_agent(model="gpt-6.3-astra", reasoning_effort=LEVEL, fork_turns="none", ...)` with a self-contained brief. Choose LEVEL by workload, independently of the model. Use low or medium for short plans, high or xhigh for complex dependencies and decisions. Respect explicit user effort. If Astra cannot run, report the blocker. Never substitute Sol, Luna or an external wrapper for the manager.
+
+Before starting assignments, record the actual manager with `R lead --model gpt-6.3-astra --effort LEVEL`. Add `--handle HOST_ID` only for a dedicated manager. Reuse it on resume when available. The Astra manager chooses a model and effort for each task and check. Use Astra for difficult decisions and comprehensive reviews. Keep ordinary workers and verifiers on the appropriate cost tier. The host alone dispatches the plan, using real IDs and fresh contexts. Preserve global settings and never duplicate assignments.
 
 ## Coordinate
 

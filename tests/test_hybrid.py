@@ -70,7 +70,8 @@ class Routing(Base):
         self.action(
             "roadmap", milestones=[{"id": "one", "title": "One", "covers": ["sources", "brief"]}]
         )
-        self.action("begin", milestone="one", name="lead", handle="fixture-manager")
+        settings = {"model": "gpt-6.3-astra", "effort": "low"} if self.host == "codex" else {}
+        self.action("begin", milestone="one", name="lead", handle="fixture-manager", **settings)
         self.plan(task(locks=["output"]))
 
     def test_weight_and_missing_siblings(self):
@@ -95,6 +96,58 @@ class Routing(Base):
         self.assertEqual(
             hybrid.choose("codex", "plan", "medium", self.providers, "neon")[0], "neon"
         )
+
+    def test_codex_decisions_keep_astra_and_workers_keep_their_tiers(self):
+        self.host = "codex"
+        self.run = create(self.root, "Design", self.host)
+        self.plan(task())
+        with self.assertRaisesRegex(Invalid, "Astra orchestrator"):
+            self.dispatch("one", "build", "high", "--send")
+        self.action("lead", model="gpt-6.3-astra", effort="low")
+        for effort in ("low", "medium", "high", "xhigh"):
+            answer = self.dispatch("one", "decision", effort, "--send")
+            self.assertEqual((answer["model"], answer["effort"]), ("gpt-6.3-astra", effort))
+            self.assertFalse(answer["sent"])
+        self.assertEqual(self.dispatch("one", "general", "low")["model"], "gpt-6-luna")
+        self.assertEqual(self.dispatch("one", "general", "medium")["model"], "gpt-6.2-sol")
+        self.assertEqual(
+            self.dispatch("one", "review", "high", "--only", "native")["model"], "gpt-6.3-astra"
+        )
+        self.launch.assert_not_called()
+
+    def test_codex_manager_model_is_enforced_on_begin_and_handoff(self):
+        self.host = "codex"
+        self.team()
+        params = dict(milestone="one", name="leader", handle="fixture-1")
+        with self.assertRaises(Invalid):
+            self.action("begin", **params, model="gpt-6.3-astra", effort="low")
+        self.action(
+            "approve", digest=self.read("status")["digest"], confirmation="Synthetic fixture"
+        )
+        self.action(
+            "roadmap", milestones=[dict(id="one", title="One", covers=["sources", "brief"])]
+        )
+        for invalid in (
+            {},
+            {"model": "gpt-6.2-sol", "effort": "high"},
+            {"model": "gpt-6.3-astra", "effort": "unknown"},
+        ):
+            with self.assertRaises(Invalid):
+                self.action("begin", **params, **invalid)
+        self.assertEqual(self.read("status")["stage"], "planned")
+        self.action("begin", **params, model="gpt-6.3-astra", effort="medium")
+        self.assertEqual(self.read("member", "leader")["model"], "gpt-6.3-astra")
+        new = dict(name="second", handle="fixture-2", summary="Complex handoff")
+        with self.assertRaises(Invalid):
+            self.action("handoff", **new, model="gpt-6-luna", effort="xhigh")
+        self.assertEqual(self.read("member", "leader")["state"], "working")
+        self.action("handoff", **new, model="gpt-6.3-astra", effort="xhigh")
+        self.assertEqual(
+            self.read("status")["last_orchestrator"],
+            {"model": "gpt-6.3-astra", "reasoning_effort": "xhigh"},
+        )
+        self.assertEqual(self.read("member", "leader", False)["state"], "retired")
+        self.launch.assert_not_called()
 
     def test_preview_and_native_do_not_claim_work(self):
         self.plan(task())

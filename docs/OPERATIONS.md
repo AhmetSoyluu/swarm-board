@@ -2,6 +2,14 @@
 
 The skills drive the host. The standalone CLI manages records, dispatch readiness, messaging, review gates and local views. It does not start an AI process. Use the executable installed with a skill, or `runtime/scripts/swarm.py` from the checkout. Pass global options **before** a subcommand. `python -I -B -X utf8 runtime/scripts/swarm.py --help` lists commands. Use a trusted project directory.
 
+## Codex orchestrator
+
+The installed Codex skills select native `gpt-6.3-astra` for orchestration and choose reasoning effort by workload. The lead can assign cheaper models to workers. The usual `$swarm` and `$teamwork` commands handle the following records automatically.
+
+- Swarm records `lead --model gpt-6.3-astra --effort LEVEL` before dispatch. Include `--handle HOST_ID` for a dedicated manager. Reuse that identity for continuing work. Record a new handle only after reconciling the previous manager.
+- Teamwork records the same `--model` and `--effort` flags on `begin` and `handoff`, including new milestones. Wait for human approval before launching the first manager. For older runs lacking model information, confirm the Swarm lead or use Teamwork handoff before starting more tasks.
+- `status` returns `required_orchestrator` and the most recent `last_orchestrator` when recorded. The board validates reported settings. The native host is the source of truth for the model, effort and actual agent identity. Never fabricate a record to bypass a missing model.
+
 ## Inspect a Swarm example manually
 
 These PowerShell commands use the repository example and your current folder. They create local records only.

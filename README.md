@@ -41,7 +41,9 @@ The installer leaves global configuration, API keys, models, native concurrency 
 
 ### Automatic routing on both hosts
 
-Give either command a goal. The lead estimates complexity separately for each job and each check. Native Claude workers use Haiku for routine tasks, Sonnet for ordinary work and Opus for exceptional complexity. Codex workers prefer available Luna, Sol or Astra models of suitable capability. The main model and global settings stay unchanged.
+Give either command a goal. Codex always uses native Astra (`gpt-6.3-astra`) for the Swarm orchestrator, every Teamwork manager and their replacements. The host chooses the reasoning effort for each workload. A small plan can run on Astra at low effort. Difficult decisions and comprehensive reviews stay on Astra. The orchestrator can assign Luna or Sol to routine work and independent checks. If Astra is unavailable, orchestration pauses. The main model and global settings stay unchanged.
+
+Claude Code follows its project instructions for the manager, including projects that pin Opus. Native Claude workers can use Haiku for routine tasks, Sonnet for ordinary work and Opus for complex work.
 
 On Windows, if trusted, compatible `codex-astra` and `neon-agy` skills are installed beside these two skills, the lead automatically uses their scripts for suitable shareable work. Neon handles research and planning from medium effort in Claude and high effort in Codex. Astra handles technical implementation, review and authorized desktop work. Both integrations remain separately callable. This repository does not supply those wrappers or credentials. Ordinary work can stay native when a wrapper is missing. A specifically requested provider or desktop permission cannot be silently substituted.
 

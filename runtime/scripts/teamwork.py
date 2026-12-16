@@ -9,7 +9,19 @@ import secrets
 import stat
 from pathlib import Path
 
-from swarm_core import SYSTEM, array, dump, fingerprint, ident, iso, label, make_run_directory, need
+from swarm_core import (
+    CODEX_ORCHESTRATOR,
+    SYSTEM,
+    array,
+    codex_manager,
+    dump,
+    fingerprint,
+    ident,
+    iso,
+    label,
+    make_run_directory,
+    need,
+)
 
 PATHS = ("general", "iterative", "document", "math", "math-large")
 RULES = {
@@ -182,7 +194,10 @@ class Team:
             note,
             data={"revision": row["revision"], "digest": digest},
         )
-        return {"seq": seq, "stage": "approved"}
+        reply = {"seq": seq, "stage": "approved"}
+        if self.h.info()["client"] == "codex":
+            reply["required_orchestrator"] = CODEX_ORCHESTRATOR
+        return reply
 
     def roadmap(self, milestones):
         row = self.row("approved")
@@ -220,22 +235,29 @@ class Team:
         )
         return {"seq": seq, "milestones": len(milestones)}
 
-    def fresh(self, name, role, handle):
+    def fresh(self, name, role, handle, model=""):
         who = ident(name)
         need(
             who not in SYSTEM
             and not self.one("SELECT 1 FROM members WHERE name=? OR grp=?", who, who),
             "Use a fresh name and independent agent",
         )
-        self.h.add_member(who, role, state="working")
+        self.h.add_member(who, role, model=model, state="working")
         self.h._native(self.h.member(who), handle)
         return who
 
-    def begin(self, milestone, name, handle):
+    def manager_settings(self, model, effort):
+        if self.h.info()["client"] == "codex":
+            return codex_manager(model, effort)
+        need(model is None and effort is None, "These manager flags are for Codex only")
+        return {}
+
+    def begin(self, milestone, name, handle, model=None, effort=None):
         row = self.row("planned", "handoff")
         target = self.one("SELECT * FROM milestones WHERE state!='done' ORDER BY ordinal")
         need(target and target["id"] == ident(milestone), "Begin the next unfinished milestone")
-        who = self.fresh(name, "orchestrator", handle)
+        settings = self.manager_settings(model, effort)
+        who = self.fresh(name, "orchestrator", handle, settings.get("model", ""))
         self.db.execute(
             "UPDATE milestones SET state='active', manager=? WHERE id=?", (who, target["id"])
         )
@@ -245,18 +267,19 @@ class Team:
             [who],
             "begin",
             target["title"],
-            data={"milestone": target["id"], "cycle": row["cycle"]},
+            data={"milestone": target["id"], "cycle": row["cycle"], **settings},
         )
-        return {"seq": seq, "stage": "running", "manager": who}
+        return {"seq": seq, "stage": "running", "manager": who, **settings}
 
     def current(self):
         return self.one("SELECT * FROM milestones WHERE id=?", self.row()["current"])
 
-    def handoff(self, name, handle, summary):
+    def handoff(self, name, handle, summary, model=None, effort=None):
         """Replace a lost or saturated manager without duplicating the work."""
         self.row("running", "checking", "cleared")
         current = self.current()
-        who = self.fresh(name, "orchestrator", handle)
+        settings = self.manager_settings(model, effort)
+        who = self.fresh(name, "orchestrator", handle, settings.get("model", ""))
         self.h.mark(current["manager"], "retired", "handoff")
         self.db.execute("UPDATE milestones SET manager=? WHERE id=?", (who, current["id"]))
         seq = self.h.post(
@@ -264,9 +287,9 @@ class Team:
             [who, "coordinator"],
             "handoff",
             summary,
-            data={"milestone": current["id"]},
+            data={"milestone": current["id"], **settings},
         )
-        return {"seq": seq, "manager": who}
+        return {"seq": seq, "manager": who, **settings}
 
     def can_plan(self):
         if self.h.info()["mode"] == "swarm":

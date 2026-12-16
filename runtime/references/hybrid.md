@@ -2,6 +2,10 @@
 
 The lead is the only dispatcher. The original command authorizes normal delegation within the user's goal and sharing permissions. Use the active host for private, uncertain or local-only material. Follow any explicit provider restrictions. For Teamwork keep all work in the approved root, wait for human approval and a live manager, and keep `demo` and `benchmark` work native. Control requests never delegate.
 
+## Orchestrator and worker roles
+
+In Codex the Swarm lead and all Teamwork managers always use native `gpt-6.3-astra`. Select the manager's reasoning effort for the workload and choose each worker's effort separately. Record the confirmed manager settings with `R lead` in Swarm or the model and effort flags on `R begin` and `R handoff` in Teamwork. If the required model is unavailable, stop rather than downgrading it. Keep difficult decisions and comprehensive reviews on Astra, using a fresh independent context for review.
+
 ## Decide once per ready assignment
 
 Use `R next --briefs`. Classify by needed capability, complexity and risk across all domains. Split only useful independent work. Keep a compact roster and one owner per file, timeline or desktop. Avoid paying a second model to relay a prompt.
@@ -12,16 +16,17 @@ Use `R next --briefs`. Classify by needed capability, complexity and risk across
 | `build` | Astra for code, game systems, automation, data processing and technical production |
 | `review` | Astra for independent technical checks. Use a fresh native checker for Astra outputs, including desktop results |
 | `desktop` | Astra Computer Use for authorized, visible UI work in any app, including low effort |
-| `creative`, `general`, `decision` | Native for design, writing, synthesis, judgement and coordination |
+| `creative`, `general` | Native for design, writing and synthesis |
+| `decision` | Native judgement. In Codex use Astra regardless of effort |
 
-| Effort | Use | Claude model | Codex preference if available |
+| Worker effort | Use | Claude worker | Codex worker |
 | --- | --- | --- | --- |
 | `low` | Narrow checks, extraction, formatting | `haiku` | `gpt-6-luna` |
-| `medium` | Ordinary work, focused analysis, routine management | `sonnet` | `gpt-6.2-sol` |
+| `medium` | Ordinary work, focused analysis | `sonnet` | `gpt-6.2-sol` |
 | `high` | Complex implementation, multi-source work, integration | `sonnet` | `gpt-6.3-astra` |
 | `xhigh` | Exceptional ambiguity, difficult tradeoffs or risk | `opus` | `gpt-6.3-astra` |
 
-Low effort defaults to native. Choose complexity separately for each verifier, manager and auditor. For native assignments use the host tool directly, skipping H. In Claude set `Agent(model=...)` explicitly and use named teammates when supported. In Codex select a supported model and effort for a fresh context when available. If the host restricts selection, use the permitted equivalent and report the limitation. Use real host IDs with `R bind NAME ID --model MODEL` then `R start TASK --as NAME`, or batch both with `R apply`. Never change host settings. Keep Teamwork managers and gates native and independent.
+Low effort defaults to native. Use the host tool directly for native assignments. In Claude set `Agent(model=...)` explicitly and use named teammates when supported. In Codex use a fresh context and pass the model and reasoning effort explicitly. Only routine worker assignments may fall back to an equivalent model. Use real host IDs with `R bind NAME ID --model MODEL` then `R start TASK --as NAME`, or batch both with `R apply`. Never change host settings. Keep Teamwork managers and gates native and independent.
 
 ## Launch a suitable specialist automatically
 

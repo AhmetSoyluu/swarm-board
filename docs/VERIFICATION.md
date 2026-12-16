@@ -21,11 +21,11 @@ With both optional integrations installed, `python verify_clients.py --hybrid` c
 
 | Layer | Result |
 | --- | --- |
-| Standard-library suite | 58 tests passed on Python 3.11 and 3.12. Routing fixtures cover model selection, host and scope checks, locks, permission failures, quota pauses and fresh independent review |
+| Standard-library suite | 62 tests passed on Python 3.11 and 3.12. Routing fixtures cover model and effort selection, host and scope checks, locks, permission failures, quota pauses and fresh independent review |
 | Registries | Both hosts reported Swarm, Teamwork, codex-astra and neon-agy. The two optional skills are installed separately |
 | Claude Code Swarm | A live production-planning and software example chose Neon and Astra without naming either. Two independent Haiku agents checked the results |
-| Codex Swarm | A live calculation exercise used three native agents. A technical task used Astra and a separate Luna verifier. A separate live research dispatch used Neon |
-| Teamwork | Both hosts created real scope records and stopped before approval. Post-approval routing was tested in isolated fixtures with no live project runs |
+| Codex Swarm | In a live Sol session, Astra ran the orchestrator at low effort. A Luna worker and a separate Luna verifier confirmed 360 frames for 15 seconds at 24 fps. Earlier technical and research tasks used Astra and Neon respectively |
+| Teamwork | Both hosts created real scope records and stopped before approval. Isolated fixtures checked that Codex requires Astra at startup and handoff and accepts different effort levels for each stage. Post-approval tests used synthetic projects |
 | Provider boundaries | Desktop connection checks found the local tools without controlling an app. Isolated Windows fixtures checked all 12 combinations of two hosts, two skills and three routes (research, implementation and desktop) |
 
 The live examples used different tasks. They establish successful routing, with no conclusion about token savings or price. The initial Codex runs exposed a restricted Python path and a provider login environment that needed normal host approval. Windows instructions now prefer the host runtime, and the dispatcher checks for a restricted environment before taking an external assignment.

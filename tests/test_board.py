@@ -31,6 +31,7 @@ class Base(unittest.TestCase):
         self.addCleanup(d.cleanup)
         self.root = Path(d.name).resolve()
         self.run = create(self.root, "Renk · 测试", "codex", "session", idle=30, now=0)
+        self.action("lead", model="gpt-6.3-astra", effort="low", at=0)
 
     def action(self, op, at=None, **params):
         with board(self.root, self.run, True, now=at) as h:
@@ -259,19 +260,20 @@ class TestBoard(Base):
         )
 
     def test_atomic_batch_idempotence_and_rollback(self):
+        before = self.read("last")
         a = {"op": "post", "text": "@all verified"}
         b = {"op": "start", "name": "x", "task": "missing"}
         with self.assertRaises(Invalid):
             with board(self.root, self.run, True) as h:
                 h.apply([a, b], "retry")
-        self.assertEqual(self.read("last"), 1)
+        self.assertEqual(self.read("last"), before)
         for _ in range(2):
             with board(self.root, self.run, True) as h:
-                self.assertEqual(h.apply([a], "retry")[0]["seq"], 2)
+                self.assertEqual(h.apply([a], "retry")[0]["seq"], before + 1)
         with self.assertRaises(Invalid):
             with board(self.root, self.run, True) as h:
                 h.apply([dict(a, text="@all changed")], "retry")
-        self.assertEqual(self.read("last"), 2)
+        self.assertEqual(self.read("last"), before + 1)
 
     def test_concurrent_claim_and_retry(self):
         self.plan()

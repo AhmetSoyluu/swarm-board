@@ -125,6 +125,62 @@ class Installation(unittest.TestCase):
         )
         self.assertEqual(self.cli("--run", a["id"], "status", folder=self.claude)["id"], a["id"])
 
+    def test_codex_lead_requires_astra_and_tracks_effort(self):
+        self.install(target="codex")
+        run = self.cli("init", "Edit", "--host", "codex", "--plan", ROOT / "examples/swarm.json")
+        self.assertEqual(run["required_orchestrator"], "gpt-6.3-astra")
+        start = ["start", "sources", "--as", "ash", "--handle", "fixture-ash"]
+        self.assertIn("Astra", self.cli(*start, ok=False)["error"])
+        self.assertIn(
+            "astra",
+            self.cli("lead", "--model", "gpt-6.2-sol", "--effort", "high", ok=False)["error"],
+        )
+        self.assertNotIn("last_orchestrator", self.cli("status"))
+        for effort in ("low", "high"):
+            self.cli(
+                "lead",
+                "--model",
+                "gpt-6.3-astra",
+                "--effort",
+                effort,
+                "--handle",
+                "fixture-manager",
+            )
+            state = self.cli("status")
+            self.assertEqual(
+                state["last_orchestrator"], {"model": "gpt-6.3-astra", "reasoning_effort": effort}
+            )
+            self.assertEqual(state["usage"]["agents"], 1)
+        self.cli(
+            "lead",
+            "--model",
+            "gpt-6.3-astra",
+            "--effort",
+            "medium",
+            "--handle",
+            "fixture-replacement",
+        )
+        self.assertEqual(self.cli("status")["usage"]["agents"], 2)
+        self.assertEqual(self.cli(*start)["state"], "working")
+
+    def test_codex_teamwork_manager_flags(self):
+        self.install(target="codex")
+        run = self.cli(
+            "teamwork", "Video", "--host", "codex", "--scope", ROOT / "examples/scope.json"
+        )
+        self.cli("approve", run["digest"], "Offline test only")
+        self.cli(
+            "roadmap",
+            "-",
+            stdin=json.dumps([dict(id="only", title="All", covers=["sources", "brief"])]),
+        )
+        self.assertIn("astra", self.cli("begin", "only", "first", "m1", ok=False)["error"])
+        self.cli("begin", "only", "first", "m1", "--model", "gpt-6.3-astra", "--effort", "low")
+        self.cli(
+            "handoff", "second", "m2", "Take over", "--model", "gpt-6.3-astra", "--effort", "high"
+        )
+        self.assertEqual(self.cli("status")["last_orchestrator"]["reasoning_effort"], "high")
+
     def test_cli_and_inert_unicode(self):
         self.install(target="codex")
         self.cli("init", "Işık ve renk", "--plan", ROOT / "examples/swarm.json")

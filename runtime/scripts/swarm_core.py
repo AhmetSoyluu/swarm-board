@@ -22,6 +22,8 @@ RUN = re.compile(r"(?:sw|tw)-[0-9a-f]{16}")
 MENTION = re.compile(r"(?<![\w.+@-])@([A-Za-z0-9][A-Za-z0-9_-]*)(?![\w-])")
 SYSTEM = {"coordinator", "monitor", "user", "all"}
 PAUSES = {"quota", "permission", "question", "blocked"}
+CODEX_ORCHESTRATOR = "gpt-6.3-astra"
+CODEX_EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra", "persistent")
 SCHEMA = """
 CREATE TABLE info (
  id TEXT PRIMARY KEY, title TEXT, client TEXT, phase TEXT, created REAL, last_progress REAL,
@@ -59,6 +61,13 @@ class Invalid(ValueError):
 def need(value, message):
     if not value:
         raise Invalid(message)
+
+
+def codex_manager(model, effort):
+    """Validate the host's reported orchestration settings, independently of worker routing."""
+    need(model == CODEX_ORCHESTRATOR, "Codex orchestration requires " + CODEX_ORCHESTRATOR)
+    need(effort in CODEX_EFFORTS, "Choose the orchestrator effort for this workload")
+    return {"model": model, "reasoning_effort": effort}
 
 
 def dump(value):
@@ -500,6 +509,41 @@ class Hub:
         self.mark(name, "waiting")
         return {"seq": self.post(name, ["coordinator"], "joined", m["role"])}
 
+    def lead(self, model, effort, handle=None):
+        """Record a confirmed Codex Swarm lead without counting the main chat as a worker."""
+        meta = self.info()
+        need(meta["client"] == "codex" and meta["mode"] == "swarm", "Use lead in Codex Swarm")
+        data = codex_manager(model, effort)
+        current = self.one("SELECT * FROM members WHERE role='orchestrator' AND state!='retired'")
+        key = fingerprint(label(handle, "native handle")) if handle is not None else None
+        if current and current["handle"] != key:
+            self.mark(current["name"], "retired", "handoff")
+            current = None
+        if handle is not None:
+            if not current:
+                self.team.fresh("lead-" + str(self.last() + 1), "orchestrator", handle, model)
+        self.db.execute(
+            "UPDATE members SET model=? WHERE name='coordinator'", (model if not key else "",)
+        )
+        seq = self.post("coordinator", ["all"], "lead", model + " / " + effort, data=data)
+        return {"seq": seq, **data}
+
+    def check_orchestrator(self):
+        meta = self.info()
+        if meta["client"] != "codex":
+            return
+        if meta["mode"] == "swarm":
+            manager = self.one(
+                "SELECT * FROM members WHERE role='orchestrator' AND state!='retired'"
+            ) or self.member("coordinator")
+        else:
+            self.team.can_plan()
+            manager = self.member(self.team.current()["manager"])
+        need(
+            manager["model"] == CODEX_ORCHESTRATOR and manager["state"] == "working",
+            "Confirm an Astra orchestrator before dispatch using lead (Swarm) or begin/handoff (Teamwork)",
+        )
+
     def reservations(self):
         locks = Reservations()
         locks.reserve(
@@ -575,6 +619,7 @@ class Hub:
         return t
 
     def start(self, task, name, handle=None):
+        self.check_orchestrator()
         who = ident(name)
         t, m = self.task(ident(task)), self.member(who)
         review = t["state"] == "review"
@@ -870,6 +915,15 @@ class Hub:
             "SELECT count(*) FROM members WHERE state='paused' AND reason IN ('permission','question')"
         )[0]
         info.update(self.team.status())
+        if info["client"] == "codex":
+            info["required_orchestrator"] = CODEX_ORCHESTRATOR
+            row = self.one(
+                "SELECT data FROM posts WHERE kind IN ('lead','begin','handoff') ORDER BY seq DESC"
+            )
+            if row:
+                data = json.loads(row["data"])
+                if data.get("model"):
+                    info["last_orchestrator"] = {k: data[k] for k in ("model", "reasoning_effort")}
         return info
 
     def snapshot(self, after=0):
@@ -912,6 +966,7 @@ class Hub:
         allowed = {
             "plan": self.plan,
             "bind": self.bind,
+            "lead": self.lead,
             "start": self.start,
             "submit": self.submit,
             "review": self.review,

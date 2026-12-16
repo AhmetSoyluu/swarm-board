@@ -44,16 +44,19 @@ Her iki komutta da `durum`, `pano` ve `devam` çalışır. İngilizce karşılı
 
 ## Otomatik görev dağılımı
 
-Claude Code’da `/swarm hedef` veya `/teamwork hedef`, Codex’te `$swarm hedef` veya `$teamwork hedef` yazman yeterli. Koordinatör her işi ayrı değerlendirir. Ana sohbetin modeli değişmez.
+Claude Code’da `/swarm hedef` veya `/teamwork hedef`, Codex’te `$swarm hedef` veya `$teamwork hedef` yazman yeterli. Codex’te her iki akışın orkestratörü **Astra** (`gpt-6.3-astra`) olur. Her aşamada efor işin ağırlığına göre belirlenir. Kısa bir plan düşük eforla, karmaşık bir plan yüksek eforla yürütülebilir. Orkestratör her alt görevin modelini ve eforunu ayrıca seçer. Ana sohbetin modeli değişmez.
 
 | Görev | Claude Code | Codex |
 | --- | --- | --- |
 | Kısa kontrol ve biçimlendirme | Haiku | Uygunsa Luna |
-| Genel üretim, yaratıcı çalışma ve koordinasyon | Sonnet | Uygunsa Sol |
-| Zor karar veya kapsamlı inceleme | Sonnet, çok zor işte Opus | Uygunsa Astra |
+| Genel üretim ve yaratıcı çalışma | Sonnet | Uygunsa Sol |
+| Orkestratör | Proje talimatına göre Opus | Astra |
+| Zor karar veya kapsamlı inceleme | Opus | Astra |
 | Araştırma ve planlama | Orta düzeyden itibaren Neon | Yüksek düzeyden itibaren Neon |
 | Teknik uygulama veya bağımsız inceleme | Astra | Astra |
 | Yetkilendirilmiş masaüstü işlemi | Astra Computer Use | Astra Computer Use |
+
+Codex’te Astra kullanılamazsa orkestrasyon durur. Basit kontroller için Luna ve standart işler için Sol kullanılabilir. `durum` çıktısında `required_orchestrator` gereken modeli, `last_orchestrator` son kaydedilen modeli ve eforu gösterir. Claude Code’da yöneticinin her zaman Opus olması ilgili proje talimatına bağlıdır.
 
 Windows’ta ayrı kurulu, güvendiğin `codex-astra` ve `neon-agy` skill’leri varsa uygun işler doğrudan onların betiklerine gider. Bu depo sağlayıcıları veya hesapları kurmaz. Her iki skill tek başına da çalışır. Uygun bir bağlantı yoksa genel işler istemcide kalır. İzin isteyen masaüstü işi ve özellikle istenen bir sağlayıcı sessizce değiştirilmez.
 

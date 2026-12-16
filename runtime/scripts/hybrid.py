@@ -15,15 +15,23 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from swarm_core import Invalid, board, dump, ident, make_run_directory, need  # noqa: E402
+from swarm_core import (  # noqa: E402
+    CODEX_ORCHESTRATOR,
+    Invalid,
+    board,
+    dump,
+    ident,
+    make_run_directory,
+    need,
+)
 
 MODELS = {
     "claude": {"low": "haiku", "medium": "sonnet", "high": "sonnet", "xhigh": "opus"},
     "codex": {
         "low": "gpt-6-luna",
         "medium": "gpt-6.2-sol",
-        "high": "gpt-6.3-astra",
-        "xhigh": "gpt-6.3-astra",
+        "high": CODEX_ORCHESTRATOR,
+        "xhigh": CODEX_ORCHESTRATOR,
     },
 }
 KINDS = ("research", "plan", "build", "review", "desktop", "creative", "general", "decision")
@@ -76,6 +84,8 @@ def installation():
 
 def choose(host, kind, effort, paths, only=None, restricted=False, producer=""):
     """The host judges complexity and privacy. Never balance accounts or fan out copies."""
+    if host == "codex" and kind == "decision" and only in (None, "native"):
+        return host, CODEX_ORCHESTRATOR
     if producer.startswith("astra/"):
         need(
             kind != "desktop" and only in (None, "native"),
@@ -205,6 +215,8 @@ def dispatch(opts):
         )
         h.team.check_workspace()
         milestone = h.team.can_plan()
+        if opts.send:
+            h.check_orchestrator()
         restricted = False
         if meta["mode"] == "teamwork":
             scope = h.team.row("running")
@@ -369,6 +381,7 @@ def main(argv):
                         "host": host,
                         "siblings": sorted(paths),
                         "models": MODELS.get(host, {}),
+                        **({"orchestrator": CODEX_ORCHESTRATOR} if host == "codex" else {}),
                         "needs_host_permission": needs_permission(host),
                     }
                 )

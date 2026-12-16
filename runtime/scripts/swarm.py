@@ -13,7 +13,18 @@ from pathlib import Path
 
 # Python -I intentionally removes the current directory from import search.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from swarm_core import RUN, Invalid, board, create, dump, need, resolve_run, runs
+from swarm_core import (
+    CODEX_EFFORTS,
+    CODEX_ORCHESTRATOR,
+    RUN,
+    Invalid,
+    board,
+    create,
+    dump,
+    need,
+    resolve_run,
+    runs,
+)
 
 
 def parse(argv):
@@ -101,8 +112,15 @@ def parse(argv):
         help="record an explicit human decision for this digest",
     )
     cmd("roadmap", "file", help="JSON array of milestones")
-    cmd("begin", "milestone", "name", "handle", help="bind a fresh milestone orchestrator")
-    cmd("handoff", "name", "handle", "summary", help="hand off mid-milestone to a fresh manager")
+    lead = cmd("lead", help="record the Codex Swarm orchestrator and its selected effort")
+    lead.add_argument("--handle", help="only for a dedicated native manager")
+    begin = cmd("begin", "milestone", "name", "handle", help="bind a fresh milestone orchestrator")
+    handoff = cmd(
+        "handoff", "name", "handle", "summary", help="hand off mid-milestone to a fresh manager"
+    )
+    for s in (lead, begin, handoff):
+        s.add_argument("--model", required=s is lead, help="confirmed Codex orchestrator model")
+        s.add_argument("--effort", required=s is lead, choices=CODEX_EFFORTS)
     s = cmd("gate", "kind", "name", "handle", "verdict", "evidence")
     s.add_argument("--proof", dest="proofs", action="append")
     s.add_argument("--attest", action="append")
@@ -233,6 +251,8 @@ def run_cli(argv):
             project.mkdir(parents=True, exist_ok=True)
         run = create(project, args["title"], args["host"], session, args["idle"], plan, scope=spec)
         result = {"id": run, "mode": "teamwork" if team else "swarm"}
+        if args["host"] == "codex":
+            result["required_orchestrator"] = CODEX_ORCHESTRATOR
         if team:
             with board(project, run) as h:
                 result.update(h.team.status())
