@@ -115,6 +115,23 @@ class Recovery(unittest.TestCase):
             self.assertEqual(h.member("maker", active=False)["reason"], "host session ended")
             self.assertEqual(h.member("external")["state"], "working")
 
+    def test_handoff_keeps_arithmetic_and_redacts_phone_numbers(self):
+        self.start_run()
+        total = "259 (77+67+36+79)"
+        text = f"Checkpoint DEMO1234|{total}\nCall +1 (202) 555-0142 or 202-555-0137"
+        self.cli("submit", "one", text, "--as", "maker")
+        self.cli("start", "one", "--as", "qa")
+        fix = f"Keep {total}. Verify the second batch.\nContact +90 (000) 000 00 00."
+        self.cli("review", "one", "fix", fix, "--as", "qa")
+        swap = self.cli("rehydrate", "maker", "--as", "new-maker")
+        brief = Path(swap["brief"]).read_text(encoding="utf8")
+        self.assertIn(f"Checkpoint DEMO1234|{total}", brief)
+        self.assertIn(f"Keep {total}. Verify the second batch.", brief)
+        self.assertIn("Call [redacted] or [redacted]", brief)
+        self.assertIn("Contact [redacted].", brief)
+        self.assertNotIn("555", brief)
+        self.assertNotIn("000", brief)
+
     def test_old_schema_is_read_only_until_binding(self):
         legacy = swarm_core.SCHEMA.replace(", host_session TEXT DEFAULT 'unknown'", "")
         with patch.object(swarm_core, "SCHEMA", legacy):

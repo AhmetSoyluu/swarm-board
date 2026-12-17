@@ -152,7 +152,7 @@ PROCESS = re.compile(
 )
 PRIVATE = re.compile(
     r"(?i)(?<!\S)\S+@\S+|(?:[a-z]:)?[/\\](?:users|home)[/\\][^/\\\r\n]+|"
-    r"(?<!\w)(?:\+?\d[ ().-]*){10,16}(?!\w)|"
+    r"(?<!\w)\+?\d(?:[ ().-]*\d){9,15}(?!\w)|"
     r"\b(?:api[_-]?key|password|passwd|authorization|token|secret|şifre|parola|"
     r"ad[ıi]?\s*soyad[ıi]?|full name|phone|telefon|t\.?c\.?\s*kimlik|adres|address|"
     r"username|kullanıcı adı|e-?mail|e-posta|user|kullanıcı|ad[ıi]?|soyad[ıi]?|"

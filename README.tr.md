@@ -42,7 +42,9 @@ Yalnızca bir istemci kullanıyorsan ilgili komutlara `--target claude` veya `--
 
 Her iki komutta da `durum`, `pano` ve `devam` çalışır. İngilizce karşılıkları `status`, `board` ve `resume`. Birden fazla çalışman varsa ilgili çalışma klasörünü ve `sw-…` veya `tw-…` kimliğini belirt.
 
-Oturum yeniden açıldığında Claude Code’da `/teamwork devam`, Codex’te `$teamwork devam` yaz. Önceki proje klasörünü ve çalışma kimliğini belirt. [Kurtarma akışı](docs/OPERATIONS.md#resume-and-transfer) eski oturuma bağlı ajanları listeler. Erişilemeyen ajanın açık işleri, son teslimi ve FIX notları yeni bir ajana devredilebilir. Ayrı çalışan Astra ve Neon işlerine dokunulmaz.
+Aynı konuşmayı açtığında tek başına `devam` yazmak işe yarayabilir. Yeni sohbette bu sözcüğün Teamwork’ü çağıracağı garanti edilmez. Önceki proje klasöründe Claude Code için `/teamwork devam --run <kimlik>`, Codex için `$teamwork devam --run <kimlik>` kullan. `<kimlik>` yerine özgün `tw-…` değerini yaz. `list` yalnızca geçerli oturumun çalışmalarını gösterir.
+
+[Kurtarma akışı](docs/OPERATIONS.md#resume-and-transfer) eski oturuma bağlı ajanları listeler. Erişilemeyen ajanın açık işleri, son teslimi ve FIX notları yeni bir ajana devredilebilir. Ayrı çalışan Astra ve Neon işlerine dokunulmaz. Teslim dosyası oluştuğunda panodaki görev durumunu ve son denetim sonucunu da kontrol et.
 
 ## Otomatik görev dağılımı
 

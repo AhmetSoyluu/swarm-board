@@ -17,7 +17,9 @@
 
 Both skills also understand `status`, `board`, `resume` and the Turkish controls `durum`, `pano`, `devam`. Type these in the **host conversation**. In a shell, a dollar-prefixed word can expand as a variable.
 
-After a host restart, use `/teamwork resume` in Claude Code or `$teamwork resume` in Codex with the original project and run ID. [Session recovery](docs/OPERATIONS.md#resume-and-transfer) previews potentially disconnected native agents. Once you confirm a loss, the host can transfer open assignments, the latest submission and review notes to a fresh agent. Separate Astra and Neon jobs keep running independently.
+A message such as `devam` can work in a resumed conversation. A fresh chat may miss the Teamwork board. In the original project, use `/teamwork resume --run <id>` in Claude Code or `$teamwork resume --run <id>` in Codex. Replace `<id>` with the original `tw-…` identifier. The `list` command only shows runs from the current session.
+
+[Session recovery](docs/OPERATIONS.md#resume-and-transfer) previews potentially disconnected native agents. Once you confirm a loss, the host can transfer open assignments, the latest submission and review notes to a fresh agent. Separate Astra and Neon jobs keep running independently. Check the board and final review even when the output file already exists.
 
 ### Install
 

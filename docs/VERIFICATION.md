@@ -21,7 +21,8 @@ With both optional integrations installed, `python verify_clients.py --hybrid` c
 
 | Layer | Result |
 | --- | --- |
-| Standard-library suite | 79 tests passed on Python 3.11 and 3.12. Fixtures cover model selection, scope, locks, independent review, gate receipts, third opinions, older Luna assignments and native session recovery |
+| Standard-library suite | 80 tests passed on Python 3.11 and 3.12. Fixtures cover model selection, scope, locks, independent review, gate receipts, third opinions, older Luna assignments and native session recovery |
+| Handoff text | The worker handoff preserved `259 (77+67+36+79)` in the submission and FIX notes while masking local and international phone numbers. Live handoffs on both hosts preserved the original arithmetic. |
 | Session recovery | `tests/test_recovery.py` covers read-only previews, wrapper exclusions, older boards, competing replacements, FIX history and manager and reviewer transfers. Separate temporary installations of both hosts passed 14 offline scenarios with synthetic agent identities. These checks simulate a restart without closing a live host or invoking a provider |
 | Registries | Both hosts reported Swarm, Teamwork, codex-astra and neon-agy. The two optional skills are installed separately |
 | Claude Code Swarm | A live production-planning and software example chose Neon and Astra without naming either. Two independent Haiku agents checked the results |
@@ -34,6 +35,21 @@ With both optional integrations installed, `python verify_clients.py --hybrid` c
 | Provider boundaries | Desktop connection checks found the local tools without controlling an app. Isolated Windows fixtures checked all 12 combinations of two hosts, two skills and three routes (research, implementation and desktop) |
 
 The live examples used different tasks. They establish successful routing, with no conclusion about token savings or price. The initial Codex runs exposed a restricted Python path and a provider login environment that needed normal host approval. Windows instructions now prefer the host runtime, and the dispatcher checks for a restricted environment before taking an external assignment.
+
+## One-word Teamwork restart checks
+
+These Windows CLI trials used Claude Code 2.1.351 and Codex CLI 0.177.4. Each project had one approved run, a native manager, a worker and a reviewer. The worker submitted a partial receipt and the reviewer requested the missing second batch. The first CLI exited normally before the second input was generated. A new process received only `devam` in the same project. The client logs confirmed the five-character message.
+
+| Client | Reopened conversation | Fresh conversation |
+| --- | --- | --- |
+| Codex | The original agents responded. The worker finished the receipt and all four gates passed. | The host transferred all three roles, verified the new receipt and closed the original run. |
+| Claude Code | The original worker and reviewer completed the task. A compound shell command hit the test's `dontAsk` restriction during verification. The run stayed open after a second `devam`. | The first attempt stopped without a submission. A separate retry with more local read permissions produced a correct receipt through new agents but left the board unchanged. |
+
+In a separate Claude Code control, `/teamwork devam` listed no runs in the new session. With `/teamwork devam --run <id>` the host checked the three original agents, transferred their work and verified the existing receipt. The original run closed after all four gates passed. The initial checkpoint bytes and timestamps survived every trial.
+
+The fresh Codex conversation checked the agent list but did not contact each old agent before transferring the work. The test harness had verified that the old CLI had exited. In the reopened Codex conversation, the initial list showed only the parent, yet all three original agents responded to direct follow-ups. Check known handles before retiring agents.
+
+These observations apply to the tested conversations. To reproduce the distinction, check the assigned writer, task verdict, gate records and final board status separately. An output file can exist while its task is still open. The tests used normal CLI exits and did not simulate power loss or a forced kill.
 
 ## Initial validation on Windows
 
