@@ -42,6 +42,8 @@ Yalnızca bir istemci kullanıyorsan ilgili komutlara `--target claude` veya `--
 
 Her iki komutta da `durum`, `pano` ve `devam` çalışır. İngilizce karşılıkları `status`, `board` ve `resume`. Birden fazla çalışman varsa ilgili çalışma klasörünü ve `sw-…` veya `tw-…` kimliğini belirt.
 
+Oturum yeniden açıldığında Claude Code’da `/teamwork devam`, Codex’te `$teamwork devam` yaz. Önceki proje klasörünü ve çalışma kimliğini belirt. [Kurtarma akışı](docs/OPERATIONS.md#resume-and-transfer) eski oturuma bağlı ajanları listeler. Erişilemeyen ajanın açık işleri, son teslimi ve FIX notları yeni bir ajana devredilebilir. Ayrı çalışan Astra ve Neon işlerine dokunulmaz.
+
 ## Otomatik görev dağılımı
 
 Claude Code’da `/swarm hedef` veya `/teamwork hedef`, Codex’te `$swarm hedef` veya `$teamwork hedef` yazman yeterli. Codex’te her iki akışın orkestratörü **Astra** (`gpt-6.3-astra`) olur. Her aşamada efor işin ağırlığına göre belirlenir. Kısa bir plan düşük eforla, karmaşık bir plan yüksek eforla yürütülebilir. Orkestratör her alt görevin modelini ve eforunu ayrıca seçer. Ana sohbetin modeli değişmez.

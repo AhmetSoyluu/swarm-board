@@ -35,7 +35,7 @@ CREATE TABLE info (
 CREATE TABLE members (
  name TEXT PRIMARY KEY, role TEXT, grp TEXT, model TEXT, handle TEXT UNIQUE,
  state TEXT, reason TEXT DEFAULT '', joined INTEGER DEFAULT 0, seen INTEGER DEFAULT 0,
- last_post INTEGER DEFAULT 0, changed REAL, usage TEXT);
+ last_post INTEGER DEFAULT 0, changed REAL, usage TEXT, host_session TEXT DEFAULT 'unknown');
 CREATE TABLE tasks (
  id TEXT PRIMARY KEY, title TEXT, owner TEXT REFERENCES members, reviewer TEXT REFERENCES members,
  avoid TEXT, check_text TEXT, state TEXT, result TEXT DEFAULT '', evidence TEXT DEFAULT '',
@@ -303,6 +303,7 @@ class Hub:
         self.project = path.parent.parent
         from teamwork import Team
 
+        self.host_session = ""
         self.team = Team(self)
         self.now = time.time() if now is None else now
 
@@ -319,7 +320,9 @@ class Hub:
         need(m, "Unknown member @" + name)
         if active:
             need(m["state"] != "retired", "A retired member cannot be revived")
-        return dict(m)
+        row = dict(m)
+        row["host_session"] = row.get("host_session") or "unknown"
+        return row
 
     def task(self, task_id):
         t = self.one("SELECT * FROM tasks WHERE id=?", task_id)
@@ -508,17 +511,33 @@ class Hub:
         key = fingerprint(label(handle, "native handle"))
         if member["handle"]:
             need(member["handle"] == key, "Cannot change a bound identity")
-            return
-        need(
-            not self.one("SELECT 1 FROM members WHERE handle=?", key),
-            "Native handle already bound. Use a distinct agent for independent checks.",
-        )
-        self.db.execute("UPDATE members SET handle=? WHERE name=?", (key, member["name"]))
+        else:
+            need(
+                not self.one("SELECT 1 FROM members WHERE handle=?", key),
+                "Native handle already bound. Use a distinct agent for independent checks.",
+            )
+        if self.host_session:
+            # ALTER only on a real binding, in the same transaction. Read-only opens never migrate.
+            if not self.one("SELECT 1 FROM pragma_table_info('members') WHERE name='host_session'"):
+                self.db.execute(
+                    "ALTER TABLE members ADD COLUMN host_session TEXT DEFAULT 'unknown'"
+                )
+            self.db.execute(
+                "UPDATE members SET handle=?, host_session=? WHERE name=?",
+                (key, label(self.host_session, "host session"), member["name"]),
+            )
+        elif not member["handle"]:
+            self.db.execute("UPDATE members SET handle=? WHERE name=?", (key, member["name"]))
 
-    def bind(self, name, handle, model=""):
+    def bind(self, name, handle, model="", effort=None):
         name = ident(name)
         m = self.member(name)
         need(name not in SYSTEM and m["state"] == "queued", "Only bind queued agents")
+        if m["role"] == "orchestrator":
+            from recovery import bind_manager
+
+            return bind_manager(self, m, handle, model, effort)
+        need(effort is None, "Only recovered managers take --effort on bind")
         if model:
             model = label(model, "model")
         self.check_member_model(m["role"], model or m["model"])
@@ -872,6 +891,20 @@ class Hub:
                 ),
                 "moved": 0,
             }
+        open_items = self._transfer_open(m, replace)
+        self.mark(who, "retired", label(reason, "retirement reason"))
+        seq = self.post(
+            "coordinator",
+            ["all"],
+            "retire",
+            reason,
+            data={"member": who, "replacement": replace, "moved": len(open_items)},
+        )
+        return {"seq": seq, "moved": len(open_items)}
+
+    def _transfer_open(self, m, replace=None, *, release=False):
+        """Retain completed history. Release unfinished claims even before a successor is known."""
+        who = m["name"]
         need(
             m["role"] in ("worker", "explorer", "verifier"), "Use checkpoint for a manager handoff"
         )
@@ -881,7 +914,10 @@ class Hub:
                 f"SELECT id,state FROM tasks WHERE {role}=? AND state!='completed'", (who,)
             )
         )
-        need(not open_items or replace, "Supply a replacement for unfinished assignments")
+        need(
+            not open_items or replace or release, "Supply a replacement for unfinished assignments"
+        )
+        other = who
         if replace:
             other = ident(replace)
             need(other != who and other not in SYSTEM, "Invalid replacement")
@@ -897,23 +933,13 @@ class Hub:
                     # Never relabel an old identity. Bind the replacement to its actual model.
                     model = ""
                 self.add_member(other, m["role"], m["grp"], model)
-            for task, state in open_items:
-                if role == "owner" and state == "working":
-                    state = "rework"
-                elif role == "reviewer" and state == "reviewing":
-                    state = "review"
-                self.db.execute(
-                    f"UPDATE tasks SET {role}=?, state=? WHERE id=?", (other, state, task)
-                )
-        self.mark(who, "retired", label(reason, "retirement reason"))
-        seq = self.post(
-            "coordinator",
-            ["all"],
-            "retire",
-            reason,
-            data={"member": who, "replacement": replace, "moved": len(open_items)},
-        )
-        return {"seq": seq, "moved": len(open_items)}
+        for task, state in open_items:
+            if role == "owner" and state == "working":
+                state = "rework"
+            elif role == "reviewer" and state == "reviewing":
+                state = "review"
+            self.db.execute(f"UPDATE tasks SET {role}=?, state=? WHERE id=?", (other, state, task))
+        return [task for task, _ in open_items]
 
     def usage(self, name, input_tokens, output_tokens):
         """Cumulative per native agent, never extrapolated from task counts."""

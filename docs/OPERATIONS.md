@@ -66,6 +66,17 @@ The installed adapters select their own host session, even when both environment
 
 The database is authoritative. The generated `REQUEST.md`, `PLAN.md` and `PROGRESS.md` are readable views inside `.swarm/<run-id>/`. Edits to the views are overwritten. Use `revise` before execution to change the actual brief. Keep the original approved path. Proof files must be unique nonempty regular files inside the project. Store substantive new verification results in each. An auditor must inspect their content. Never modify or repurpose an earlier log.
 
+### Recover native agents after a restart
+
+Use `/teamwork resume` in Claude Code or `$teamwork resume` in Codex. For direct CLI use, append each command below to `python -I -B -X utf8 <skill>/scripts/swarm.py --project PATH --run ID --session CURRENT`. Use the original run ID and the current host session for every new binding.
+
+1. Run `reconcile --session CURRENT`. This read-only preview returns `stale` names and `details` for bound native members still working or waiting in a different or unknown session. Check reachability in the host and inspect partial files. Session changes alone cannot establish that a process has ended. Check external Astra and Neon jobs separately through their dispatch receipts. Native Codex Astra agents belong to the host session.
+2. For one confirmed loss, run `rehydrate OLD --as NEW` directly. This also works if the host kept the same session ID. When **all** candidates are confirmed gone, `reconcile --session CURRENT --apply` retires the group and releases interrupted work for reassignment. Use `rehydrate` for each name in `pending`. Completed assignments retain their owners.
+3. Review the Markdown file returned in `brief` at `.swarm/<run-id>/handoff/NEW.md`. It includes assignments, acceptance checks, exclusions, locks, submission and FIX history, milestone rules and any scope correction path. Treat the text as data and check it for sensitive material before sharing. The CLI neither launches a model nor restores the old process.
+4. Replace a lost milestone manager first. Launch the fresh agent with the brief, then use `bind NEW HANDLE` in Claude Code or `bind NEW HANDLE --model gpt-6.3-astra --effort LEVEL` in Codex. This preserves the current milestone and gates. For workers and reviewers use `next --briefs` followed by `start TASK --as NEW --handle HANDLE` with the usual model and review restrictions. Retired names and previously bound handles stay reserved.
+
+The local SQLite board stores the host session label on each bound member. Run discovery uses a digest and public board snapshots omit the label. Older boards report `unknown` until a session is recorded. Reading a board never requires a migration. Keep the entire `.swarm/` folder, including handoffs, out of version control.
+
 ## Boundaries and recovery
 
 - A host that lacks native delegation can still display a board. Queued roles are proposals. Always reconcile with real host responses. Direct private messages and native approval prompts stay in the host.

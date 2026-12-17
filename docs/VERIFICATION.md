@@ -21,7 +21,8 @@ With both optional integrations installed, `python verify_clients.py --hybrid` c
 
 | Layer | Result |
 | --- | --- |
-| Standard-library suite | 74 tests passed on Python 3.11 and 3.12. Fixtures cover model selection, scope, locks, independent review, gate receipts, third opinions and recovery of older Luna assignments |
+| Standard-library suite | 79 tests passed on Python 3.11 and 3.12. Fixtures cover model selection, scope, locks, independent review, gate receipts, third opinions, older Luna assignments and native session recovery |
+| Session recovery | `tests/test_recovery.py` covers read-only previews, wrapper exclusions, older boards, competing replacements, FIX history and manager and reviewer transfers. Separate temporary installations of both hosts passed 14 offline scenarios with synthetic agent identities. These checks simulate a restart without closing a live host or invoking a provider |
 | Registries | Both hosts reported Swarm, Teamwork, codex-astra and neon-agy. The two optional skills are installed separately |
 | Claude Code Swarm | A live production-planning and software example chose Neon and Astra without naming either. Two independent Haiku agents checked the results |
 | Codex Swarm | In a live run Astra produced two frame ranges at 24 fps. Neon independently recomputed the durations, total and boundary. The board closed after inspection without a Sol call |

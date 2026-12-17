@@ -32,7 +32,9 @@ def parse(argv):
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     p.add_argument("--project", type=Path, help="project root, required for Teamwork setup")
     p.add_argument("--run", help="explicit run ID, also supports cross-session handoff")
-    p.add_argument("--session", help="host session ID, stored as a digest only")
+    p.add_argument(
+        "--session", help="host session ID for local member recovery. Run discovery uses a digest"
+    )
     p.add_argument("--mode", choices=("swarm", "teamwork"))
     p.add_argument("--key", help="idempotency key for a write or batch")
     subs = p.add_subparsers(dest="operation", required=True)
@@ -57,6 +59,11 @@ def parse(argv):
     cmd("list", help="list this session's runs")
     cmd("status", help="one compact JSON summary")
     cmd("line", help="single-line status for a terminal")
+    s = cmd("reconcile", help="Preview native agents from a different host session")
+    s.add_argument("--session", dest="new_session", help="current host session ID")
+    s.add_argument("--apply", action="store_true", help="retire the listed agents after checking")
+    s = cmd("rehydrate", "name", help="transfer unfinished work to a fresh agent and write a brief")
+    s.add_argument("--as", dest="replacement", required=True)
     cmd("plan", "file", help="add a task DAG from JSON, - reads stdin")
     cmd("apply", "file", help="atomic array of JSON operations, - reads stdin")
     s = cmd("next", help="list a conflict-free dispatch wave")
@@ -68,6 +75,7 @@ def parse(argv):
     cmd("brief", "task", help="one worker's brief and dependency results")
     s = cmd("bind", "name", "handle")
     s.add_argument("--model", default="")
+    s.add_argument("--effort", choices=CODEX_EFFORTS, help="recovered Codex manager effort")
     s = cmd("start", "task")
     s.add_argument("--as", dest="name", required=True)
     s.add_argument("--handle")
@@ -279,10 +287,22 @@ def run_cli(argv):
         return sorted(
             project_runs(project, session, mode), key=lambda r: r["created"], reverse=True
         )
-    project, run = locate(project, run, session, mode)
+    # Keep the original session for lookup if a new one follows the subcommand.
+    lookup = session
+    if op == "reconcile" and args.get("new_session") and not run and not lookup:
+        lookup = args["new_session"]
+    project, run = locate(project, run, lookup, mode)
     if mode:
         with board(project, run) as h:
             need(h.info()["mode"] == mode, "Wrong run mode")
+    if op in ("reconcile", "rehydrate"):
+        from recovery import recover
+
+        need(key is None, "Use recovery commands individually without --key")
+        result = recover(project, run, op, session, **args)
+        if result.get("seq") and run.startswith("tw-"):
+            refresh(project, run)
+        return result
     if op == "board":
         from dashboard import launch
 
@@ -332,14 +352,19 @@ def run_cli(argv):
             args = {field: read_json(args["file"])}
         actions = [{"op": op, **args}]
     with board(project, run, True) as h:
+        h.host_session = session
         result = h.apply(actions, key)
         team = h.info()["mode"] == "teamwork"
     if team:
-        try:
-            artifacts(project, run)
-        except (Invalid, OSError, sqlite3.Error) as exc:
-            print("Committed. Run artifacts to regenerate views. " + str(exc), file=sys.stderr)
+        refresh(project, run)
     return result if op == "apply" else result[0]
+
+
+def refresh(project, run):
+    try:
+        artifacts(project, run)
+    except (Invalid, OSError, sqlite3.Error) as exc:
+        print("Committed. Run artifacts to regenerate views. " + str(exc), file=sys.stderr)
 
 
 def main():

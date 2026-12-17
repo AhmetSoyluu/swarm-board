@@ -17,6 +17,8 @@
 
 Both skills also understand `status`, `board`, `resume` and the Turkish controls `durum`, `pano`, `devam`. Type these in the **host conversation**. In a shell, a dollar-prefixed word can expand as a variable.
 
+After a host restart, use `/teamwork resume` in Claude Code or `$teamwork resume` in Codex with the original project and run ID. [Session recovery](docs/OPERATIONS.md#resume-and-transfer) previews potentially disconnected native agents. Once you confirm a loss, the host can transfer open assignments, the latest submission and review notes to a fresh agent. Separate Astra and Neon jobs keep running independently.
+
 ### Install
 
 You need Python 3.10+ with SQLite and at least one supported host with agent tools available. The runtime uses the Python standard library and local browser assets. Calls use the selected provider's existing account, permissions and quota.

@@ -17,6 +17,7 @@ FILES = (
     "scripts/swarm.py",
     "scripts/hybrid.py",
     "scripts/swarm_core.py",
+    "scripts/recovery.py",
     "scripts/teamwork.py",
     "scripts/dashboard.py",
     "scripts/terminal.py",

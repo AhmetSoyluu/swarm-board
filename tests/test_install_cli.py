@@ -71,9 +71,12 @@ class Installation(unittest.TestCase):
                 text = (target / "SKILL.md").read_text(encoding="utf8")
                 self.assertIn(f"name: {name}", text)
                 self.assertTrue((target / "web/app.js").is_file())
+                self.assertTrue((target / "scripts/recovery.py").is_file())
                 self.assertTrue((target / "references/dispatch.md").is_file())
                 if name == "teamwork":
                     self.assertTrue((target / "references/teamwork.md").is_file())
+                    self.assertIn("reconcile --session", text)
+                    self.assertIn("rehydrate OLD --as NEW", text)
                 if folder == self.codex:
                     self.assertIn(
                         "allow_implicit_invocation: false",
