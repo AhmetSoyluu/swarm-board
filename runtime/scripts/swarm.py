@@ -59,6 +59,13 @@ def parse(argv):
     cmd("list", help="list this session's runs")
     cmd("status", help="one compact JSON summary")
     cmd("line", help="single-line status for a terminal")
+    s = cmd("devam", help="Find an open Teamwork run and check each original native agent")
+    s.add_argument("--host", choices=("claude", "codex"), help="defaults to the installed client")
+    s.add_argument("--ticket", help="apply one complete set of host probe outcomes")
+    s.add_argument("--alive", action="append", default=[], metavar="NAME=ECHO")
+    s.add_argument("--lost", action="append", default=[], metavar="NAME=ERROR_CODE")
+    s.add_argument("--unknown", action="append", default=[], metavar="NAME")
+    s.add_argument("--report", help="large teams: JSON object with alive, lost and unknown lists")
     s = cmd("reconcile", help="Preview native agents from a different host session")
     s.add_argument("--session", dest="new_session", help="current host session ID")
     s.add_argument("--apply", action="store_true", help="retire the listed agents after checking")
@@ -254,6 +261,22 @@ def run_cli(argv):
     if session is None:
         session = host_session()
     key = args.pop("key")
+    if op == "devam":
+        from continuation import resume_project
+
+        need(key is None and mode != "swarm", "Use devam for Teamwork without --key")
+        marker = Path(__file__).resolve().parents[1] / ".swarm-board.json"
+        if marker.is_file():
+            installed = read_json(marker)["client"]
+            need(args["host"] in (None, installed), "Wrong host for this installation")
+            args["host"] = installed
+        if args["report"] is not None:
+            args["report"] = read_json(args["report"])
+            need(isinstance(args["report"], dict), "Expected an outcome object")
+        result = resume_project(project, workspaces(project, "teamwork"), run, session, **args)
+        if result.get("seq"):
+            refresh(project / result["workspace"], result["run"])
+        return result
     if op in ("init", "teamwork"):
         team = op == "teamwork"
         need(

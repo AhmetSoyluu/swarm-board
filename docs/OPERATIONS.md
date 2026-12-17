@@ -66,11 +66,29 @@ The installed adapters select their own host session, even when both environment
 
 The database is authoritative. The generated `REQUEST.md`, `PLAN.md` and `PROGRESS.md` are readable views inside `.swarm/<run-id>/`. Edits to the views are overwritten. Use `revise` before execution to change the actual brief. Keep the original approved path. Proof files must be unique nonempty regular files inside the project. Store substantive new verification results in each. An auditor must inspect their content. Never modify or repurpose an earlier log.
 
-### Recover native agents after a restart
+### One-word Teamwork recovery
+
+After installing Teamwork, run `python configure_resume.py` and `python configure_resume.py --check` in this repository. Add `--target claude` or `--target codex` to select one client. Open the project in that client and send just `devam` in a fresh or resumed conversation. The rule uses the host's user instructions and native agent tools. Permissions, sandbox and hook settings stay unchanged. `--dry-run` previews setup and `--remove` removes the managed block.
+
+The [coordinator guide](../runtime/references/continue.md) defines the protocol. For direct investigation, substitute real paths, preview fields and host replies in this sample.
+
+```sh
+python -I -B -X utf8 SKILL/scripts/swarm.py --project . devam
+python -I -B -X utf8 SKILL/scripts/swarm.py --project WORKSPACE --run ID --session CURRENT devam --ticket TICKET --alive manager4=ECHO1 --alive keel4=ECHO2 --lost reed4=not_found
+```
+
+1. The read-only preview considers open Teamwork boards for this client in the project and directly under `teamwork_projects/`. From the source tree use `devam --host claude` or `devam --host codex`. Use the returned `session_label` when the client provides no session ID. `none` leaves ordinary conversation alone, `choose` requests a selection, and `approval_required` preserves the human approval step. Unreadable boards block automatic selection.
+2. On `probe`, contact each listed native agent separately, even in the same session. Claude Code uses `SendMessage` and Codex uses `followup_task`. Include the exact challenge, wait for a response and try fallback routes on an explicit address error. A blank agent list proves nothing. External Astra and Neon jobs keep their existing dispatch path.
+3. Submit all outcomes together. Use `--alive NAME=ECHO` for a verified reply. After all known routes fail explicitly, use `--lost NAME=not_found` or the appropriate `no_transcript`, `unreachable` or `closed` code. Use `--unknown NAME` for timeouts, conflicting activity, ambiguous replies, missing tools and permission failures. For large teams use `--report FILE` with JSON such as `{"alive":["keel4=ECHO"],"lost":["reed4=not_found"],"unknown":[]}`. The host records actual outcomes. The board cannot observe messages or prove process death.
+4. The ticket binds the report to the board revision, scope, session and roster. Incomplete, duplicate, invalid and stale reports fail before transfer. Confirmed losses and previously retired pending assignments receive fresh names and handoff files. On `uncertain` preserve unresolved assignments and pause dependent work. On `ready` reuse responders and bind `queued` replacements, manager first. A later interruption reuses unbound briefs. Continue through review and all required gates before closing. See the [live CLI checks](VERIFICATION.md#one-word-teamwork-restart-checks).
+
+Recognized Claude IDs and Codex paths or UUIDs are stored as local contact addresses in the SQLite `native_routes` table until retirement. The membership table keeps the handle digest. The preview exposes addresses to the coordinator. Ordinary board views and generated briefs omit these fields. Anyone with database access can read the addresses. Legacy records fall back to the agent name or `/root/NAME` and any original receipt still available to the host.
+
+### Manual recovery after a restart
 
 Use `/teamwork resume` in Claude Code or `$teamwork resume` in Codex. For direct CLI use, append each command below to `python -I -B -X utf8 <skill>/scripts/swarm.py --project PATH --run ID --session CURRENT`. Use the original run ID and the current host session for every new binding.
 
-A bare `devam` depends on the context available to the host. For a fresh conversation, include the skill name and the original `--run ID`. A session-scoped list can be empty even when the project contains an open run. A host can also restore an agent on first contact. Try the known handle before replacing an absent agent. If reachability is uncertain, leave the assignment intact. See the [live CLI checks](VERIFICATION.md#one-word-teamwork-restart-checks).
+Without the optional user-level rule, include the skill name and the original `--run ID` in a fresh conversation. Use the following individual commands only for manual intervention. A session-scoped list can be empty even when the project contains an open run.
 
 1. Run `reconcile --session CURRENT`. This read-only preview returns `stale` names and `details` for bound native members still working or waiting in a different or unknown session. Check reachability in the host and inspect partial files. Session changes alone cannot establish that a process has ended. Check external Astra and Neon jobs separately through their dispatch receipts. Native Codex Astra agents belong to the host session.
 2. For one confirmed loss, run `rehydrate OLD --as NEW` directly. This also works if the host kept the same session ID. When **all** candidates are confirmed gone, `reconcile --session CURRENT --apply` retires the group and releases interrupted work for reassignment. Use `rehydrate` for each name in `pending`. Completed assignments retain their owners.

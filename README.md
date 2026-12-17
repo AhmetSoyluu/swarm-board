@@ -17,9 +17,9 @@
 
 Both skills also understand `status`, `board`, `resume` and the Turkish controls `durum`, `pano`, `devam`. Type these in the **host conversation**. In a shell, a dollar-prefixed word can expand as a variable.
 
-A message such as `devam` can work in a resumed conversation. A fresh chat may miss the Teamwork board. In the original project, use `/teamwork resume --run <id>` in Claude Code or `$teamwork resume --run <id>` in Codex. Replace `<id>` with the original `tw-…` identifier. The `list` command only shows runs from the current session.
+**One-word recovery for Teamwork.** Enable the optional rule below. Open the original project with the same client and send just `devam`, even in a fresh conversation. The host looks for an open run in the project and its immediate `teamwork_projects/` workspaces. With several matches it asks which run to resume. Without a match it continues the conversation normally. The usual `list` remains session-scoped.
 
-[Session recovery](docs/OPERATIONS.md#resume-and-transfer) previews potentially disconnected native agents. Once you confirm a loss, the host can transfer open assignments, the latest submission and review notes to a fresh agent. Separate Astra and Neon jobs keep running independently. Check the board and final review even when the output file already exists.
+The [recovery protocol](docs/OPERATIONS.md#resume-and-transfer) contacts each active, bound native agent individually, including the manager. Responders keep their work. Only confirmed contact failures trigger a transfer with the original brief, file limits, submission and FIX notes. Uncertain contacts stay assigned. External Astra and Neon jobs keep running independently. The original approval and verification requirements still apply.
 
 ### Install
 
@@ -41,7 +41,19 @@ Use `python3` where applicable. Use `--target claude` or `--target codex` consis
 | Claude Code | `~/.claude/skills/{swarm,teamwork}` or the corresponding `CLAUDE_CONFIG_DIR` |
 | Codex | `~/.agents/skills/{swarm,teamwork}` |
 
-The installer leaves global configuration, API keys, models, native concurrency and unrelated skills alone. It compares all managed files. An existing, different directory needs `python install.py --upgrade`. Review the proposed paths first. The installer moves the entire previous directory to the client's `swarm-board-backups/<timestamp>/` outside the skill scanner. To undo, close active jobs, move the two installed skill folders aside and restore any saved versions by their original names. Local project records are separate.
+The installer leaves global configuration, API keys, models, native concurrency and unrelated skills alone. It compares all managed files. An existing, different directory needs `python install.py --upgrade`. Review the proposed paths first. The installer moves the entire previous directory to the client's `swarm-board-backups/<timestamp>/` outside the skill scanner. To undo, close active jobs, remove the optional rule below, move the two installed skill folders aside and restore any saved versions by their original names. Local project records are separate.
+
+### Enable just `devam`
+
+After installation or an upgrade, run these commands for the clients you use. Add `--target claude` or `--target codex` for a single client.
+
+```sh
+python configure_resume.py --dry-run
+python configure_resume.py
+python configure_resume.py --check
+```
+
+This adds a managed block to the user's Claude `CLAUDE.md` and Codex `AGENTS.md` (or active `AGENTS.override.md`) and backs up existing content. It matches only the entire word, ignoring case and surrounding whitespace. Open a new conversation so the host loads the rule. Use `python configure_resume.py --remove` to remove it. Explicit `/teamwork resume --run <id>` and `$teamwork resume --run <id>` still work without the rule.
 
 ### Automatic routing on both hosts
 

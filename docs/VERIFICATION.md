@@ -13,6 +13,8 @@ python verify_clients.py
 
 The last two commands check a local installation. They require the corresponding skills and CLIs. Each accepts `--target claude` or `--target codex`. Client verification queries skill registries without submitting a model turn.
 
+For [one-word continuation](OPERATIONS.md#one-word-teamwork-recovery), use `python configure_resume.py --check` after opting in. This checks the installed rule and its required runtime files. The live restart procedure below is separate and consumes model usage.
+
 The optional browser check uses the Playwright Python package and an installed Chrome or Playwright Chromium browser. All browser fixtures use a temporary directory and synthetic demo records. Run `python -I -B -X utf8 tests/browser_check.py --channel chrome`. Omit `--channel chrome` for Playwright Chromium. Supply `--screenshots DIRECTORY` for local captures. Static checks are `ruff check .`, `ruff format --check .` and `node --check runtime/web/app.js`.
 
 ## Automatic routing checks on Windows
@@ -21,7 +23,8 @@ With both optional integrations installed, `python verify_clients.py --hybrid` c
 
 | Layer | Result |
 | --- | --- |
-| Standard-library suite | 80 tests passed on Python 3.11 and 3.12. Fixtures cover model selection, scope, locks, independent review, gate receipts, third opinions, older Luna assignments and native session recovery |
+| Standard-library suite | 92 tests passed on Python 3.11 and 3.12. Fixtures cover model selection, scope, locks, independent review, gate receipts, third opinions, older Luna assignments and native session recovery |
+| Automatic continuation | `tests/test_continuation.py` covers session-independent discovery, ambiguous and unreadable boards, approval, individual replies, invalid or stale tickets, interrupted replacements, older records, external jobs, paused members and reversible instruction setup. The Teamwork suite checks removal of contact addresses at finish. |
 | Handoff text | The worker handoff preserved `259 (77+67+36+79)` in the submission and FIX notes while masking local and international phone numbers. Live handoffs on both hosts preserved the original arithmetic. |
 | Session recovery | `tests/test_recovery.py` covers read-only previews, wrapper exclusions, older boards, competing replacements, FIX history and manager and reviewer transfers. Separate temporary installations of both hosts passed 14 offline scenarios with synthetic agent identities. These checks simulate a restart without closing a live host or invoking a provider |
 | Registries | Both hosts reported Swarm, Teamwork, codex-astra and neon-agy. The two optional skills are installed separately |
@@ -38,18 +41,29 @@ The live examples used different tasks. They establish successful routing, with 
 
 ## One-word Teamwork restart checks
 
-These Windows CLI trials used Claude Code 2.1.351 and Codex CLI 0.177.4. Each project had one approved run, a native manager, a worker and a reviewer. The worker submitted a partial receipt and the reviewer requested the missing second batch. The first CLI exited normally before the second input was generated. A new process received only `devam` in the same project. The client logs confirmed the five-character message.
+These Windows tests used real Claude Code 2.1.351 and Codex CLI 0.177.4 agents. Each fresh temporary project contained one approved Teamwork run and no project-level recovery instructions. Both clients loaded the user-level `devam` rule.
 
-| Client | Reopened conversation | Fresh conversation |
+| Scenario | Claude Code | Codex CLI |
 | --- | --- | --- |
-| Codex | The original agents responded. The worker finished the receipt and all four gates passed. | The host transferred all three roles, verified the new receipt and closed the original run. |
-| Claude Code | The original worker and reviewer completed the task. A compound shell command hit the test's `dontAsk` restriction during verification. The run stayed open after a second `devam`. | The first attempt stopped without a submission. A separate retry with more local read permissions produced a correct receipt through new agents but left the board unchanged. |
+| Reopen the original conversation | Three replies, zero transfers | Three replies, zero transfers |
+| Open a fresh conversation | Three failed ID checks and three failed name checks, three transfers | Three direct path errors, three transfers |
+| Reopen the original conversation with a reviewer from another session | Manager and worker replied, only the reviewer was replaced | Manager and worker replied, only the reviewer was replaced |
+| Open an older board in a fresh conversation | Three direct name errors, three transfers | Three direct path errors, three transfers |
 
-In a separate Claude Code control, `/teamwork devam` listed no runs in the new session. With `/teamwork devam --run <id>` the host checked the three original agents, transferred their work and verified the existing receipt. The original run closed after all four gates passed. The initial checkpoint bytes and timestamps survived every trial.
+To reproduce each case, use only a disposable project and genuine agent receipts.
 
-The fresh Codex conversation checked the agent list but did not contact each old agent before transferring the work. The test harness had verified that the old CLI had exited. In the reopened Codex conversation, the initial list showed only the parent, yet all three original agents responded to direct follow-ups. Check known handles before retiring agents.
+1. Give the manager, writer and reviewer separate native identities. Ask the writer to save a partial calculation. Record the submission and a review FIX requiring the missing second batch and preserving the original checkpoint. For the mixed case, launch the reviewer from a separate conversation on the same board.
+2. Exit every setup process. Save the ordered events, bindings, input hashes and checkpoint modification time. Generate a new random second input only now. Reopen the conversation or start a new one in the same project with the same client. Send the single message `devam` without a run ID, skill name or extra prompt.
+3. Compare the native tool calls and agent replies to the recorded `probe` and `rehydrate` events. Verify direct contact with each original identity, exact echo codes from responders, explicit host errors for lost members, new bindings and the worker who actually wrote the receipt.
+4. Recompute the result from both inputs and check the original checkpoint bytes and timestamp, prior events, FIX history, independent review, mandatory gate receipts, evidence digests and final `done` status.
 
-These observations apply to the tested conversations. To reproduce the distinction, check the assigned writer, task verdict, gate records and final board status separately. An output file can exist while its task is still open. The tests used normal CLI exits and did not simulate power loss or a forced kill.
+For the older-board row, the initial clients used the previous Teamwork runtime. Both boards lacked the address table. Before the conversation restarted, a read-only preview returned the three fallback names or paths and left the database bytes unchanged. The final check found zero retained contact addresses in each closed board.
+
+All eight trials above closed the original run. The clients attempted 28 individual contacts across 24 original agents, including four fallback calls. Ten agents echoed the expected code and kept their assignments. Fourteen confirmed losses produced fourteen transfers. All 32 gates passed and 16 proof files matched their recorded hashes.
+
+Initial development trials exposed two Claude issues. One stopped after task review, and another classified explicit ID and name errors as uncertain. The coordinator guide now specifies the remaining gates and how to interpret both failed routes. Separate isolated reruns passed. During older-board verification Claude recovered from denied shell calls within the original permissions and Codex retried a missing `python` command with its bundled interpreter.
+
+The tests used normal process exits. A host can restore an agent on direct contact even if it was absent from its initial list. Tool availability, project access and the original approvals still matter. These tests did not simulate a power failure, an arbitrary desktop client or a forced kill.
 
 ## Initial validation on Windows
 

@@ -151,6 +151,23 @@ class TestTeamwork(Base):
         self.action("finish", summary="Verified")
         self.assertEqual(self.read("status")["stage"], "done")
 
+    def test_finish_forgets_route_addresses_but_preserves_identity_history(self):
+        self.setup_stage()
+        self.plan(task("more", owner="second", reviewer="qa2", locks=["more.txt"]))
+        self.start("more", "second", "a123456789abc")
+        self.submit("more", "second")
+        self.review("more", "qa2", handle="a987654321abc")
+        self.cleared()
+        self.gate("success")
+        with board(self.root, self.run) as h:
+            self.assertEqual(h.one("SELECT count(*) FROM native_routes")[0], 2)
+            identity = h.member("second")["handle"]
+        self.action("finish", summary="Verified")
+        with board(self.root, self.run) as h:
+            self.assertFalse(h.one("SELECT 1 FROM native_routes"))
+            self.assertEqual(h.member("second", False)["handle"], identity)
+            self.assertEqual(h.task("more")["state"], "completed")
+
     def test_proof_replay_is_rejected_under_any_filename(self):
         self.setup_stage()
         self.cleared()

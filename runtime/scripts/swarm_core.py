@@ -355,6 +355,16 @@ class Hub:
             "UPDATE members SET state=?, reason=?, changed=? WHERE name=?",
             (state, reason, self.now, name),
         )
+        if state == "retired":
+            self._forget_routes(name)
+
+    def _forget_routes(self, name=None):
+        if not self.one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='native_routes'"):
+            return
+        if name is None:
+            self.db.execute("DELETE FROM native_routes")
+        else:
+            self.db.execute("DELETE FROM native_routes WHERE name=?", (name,))
 
     def post(self, sender, targets, kind, text, task=None, data=None, progress=True):
         text = label(text, "message", True)
@@ -503,12 +513,22 @@ class Hub:
             self.post("coordinator", list(added), "roster", " · ".join(added))
         return {"added": len(tasks), "members_added": len(added)}
 
+    def record_session(self, name, session):
+        # Old boards migrate on a binding or a confirmed reply, never during discovery.
+        if not self.one("SELECT 1 FROM pragma_table_info('members') WHERE name='host_session'"):
+            self.db.execute("ALTER TABLE members ADD COLUMN host_session TEXT DEFAULT 'unknown'")
+        self.db.execute(
+            "UPDATE members SET host_session=? WHERE name=?",
+            (label(session, "host session"), name),
+        )
+
     def _native(self, member, handle=None):
         """Track a real host identity, without publishing the handle in the feed."""
         if handle is None:
             need(member["handle"], "Supply the host's actual handle on first assignment")
             return
-        key = fingerprint(label(handle, "native handle"))
+        handle = label(handle, "native handle")
+        key = fingerprint(handle)
         if member["handle"]:
             need(member["handle"] == key, "Cannot change a bound identity")
         else:
@@ -516,18 +536,13 @@ class Hub:
                 not self.one("SELECT 1 FROM members WHERE handle=?", key),
                 "Native handle already bound. Use a distinct agent for independent checks.",
             )
-        if self.host_session:
-            # ALTER only on a real binding, in the same transaction. Read-only opens never migrate.
-            if not self.one("SELECT 1 FROM pragma_table_info('members') WHERE name='host_session'"):
-                self.db.execute(
-                    "ALTER TABLE members ADD COLUMN host_session TEXT DEFAULT 'unknown'"
-                )
-            self.db.execute(
-                "UPDATE members SET handle=?, host_session=? WHERE name=?",
-                (key, label(self.host_session, "host session"), member["name"]),
-            )
-        elif not member["handle"]:
             self.db.execute("UPDATE members SET handle=? WHERE name=?", (key, member["name"]))
+        if self.host_session:
+            self.record_session(member["name"], self.host_session)
+        if self.info()["mode"] == "teamwork":
+            from continuation import remember
+
+            remember(self, member, handle)
 
     def bind(self, name, handle, model="", effort=None):
         name = ident(name)
@@ -1025,6 +1040,7 @@ class Hub:
         self.db.execute(
             """UPDATE members SET state='retired', changed=? WHERE state!='retired'""", (self.now,)
         )
+        self._forget_routes()
         return {"seq": seq, "phase": "done"}
 
     def status(self):

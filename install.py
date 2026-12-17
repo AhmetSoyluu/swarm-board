@@ -18,6 +18,7 @@ FILES = (
     "scripts/hybrid.py",
     "scripts/swarm_core.py",
     "scripts/recovery.py",
+    "scripts/continuation.py",
     "scripts/teamwork.py",
     "scripts/dashboard.py",
     "scripts/terminal.py",
@@ -46,6 +47,7 @@ def bundle(host, skill):
     selected = list(FILES)
     if skill == "teamwork":
         selected.append("references/teamwork.md")
+        selected.append("references/continue.md")
     if host == "claude" and skill == "swarm":
         selected.append("scripts/board.py")
     for path in selected:

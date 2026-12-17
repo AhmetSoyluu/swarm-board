@@ -19,6 +19,8 @@ If no goal follows the command, use the clear current request or ask only for th
 
 ## Resume / devam
 
+For `devam` or `resume`, including a fresh conversation without a run ID, first run `B devam` and follow [automatic continuation](references/continue.md). Include `--run ID` before `devam` when supplied. Probe every native agent individually and submit all outcomes together. Follow the remaining manual recovery instructions only for an explicit manual intervention.
+
 Oturum değiştiyse önce `R reconcile --session <yeni>`. Ulaşılamadığı doğrulanan stale native üyeler için `R rehydrate OLD --as NEW` çalıştır, ardından üretilen brief ile yeni native ajan başlat.
 
 Use the original project root and explicit run ID (`R` is `B --run ID`). Pass the current `CODEX_THREAD_ID` as the session on every native binding. Inspect actual files and permissions first. An ID mismatch, including an unknown legacy session, is only a hint. Never retire a live agent. Check reachability even on a resumed host that kept the same ID. Recover confirmed losses individually following [dispatch step 7](references/dispatch.md). Recover a lost manager first with `R bind NEW HANDLE --model gpt-6.3-astra --effort LEVEL` after launching its replacement. Protect prior submissions, locks, approvals and review gates. Continue only unfinished authorized work.

@@ -29,7 +29,17 @@ python verify_clients.py
 Yalnızca bir istemci kullanıyorsan ilgili komutlara `--target claude` veya `--target codex` ekle. Bazı sistemlerde `python` yerine `python3` kullanılır. Çalışma zamanı ek Python paketi istemez.
 
 3. Kurulumdan önce aynı adlı bir skill bulunursa içeriğini incele. Eski klasörü yedekleyerek güncellemek için `python install.py --upgrade` çalıştır. Yedek dizini terminalde gösterilir. Güncelleme sonrasında `python install.py --check` ve `python verify_clients.py` komutlarını tekrarla.
-4. Liste önbellekte kaldıysa yeni bir sohbet aç. Aşağıdaki komutları Claude Code veya Codex sohbetine yaz. PowerShell, `$` işaretini değişken olarak işler.
+4. Yeni sohbette yalnızca `devam` yazarak Teamwork’ü sürdürmek istiyorsan kurulum veya güncelleme sonrasında aşağıdaki adımı uygula. Tek istemci için her komuta `--target claude` veya `--target codex` ekleyebilirsin.
+
+```powershell
+python configure_resume.py --dry-run
+python configure_resume.py
+python configure_resume.py --check
+```
+
+Bu adım mevcut içerikleri yedekler. Claude Code’un kullanıcı düzeyindeki `CLAUDE.md` dosyasına ve Codex’in `AGENTS.md` dosyasına birer talimat ekler. Codex’te etkin bir `AGENTS.override.md` varsa onu kullanır. `python configure_resume.py --remove` yalnızca yönetilen talimatı kaldırır. Hesaplar ve genel izinler değişmez.
+
+5. Yeni bir sohbet aç. Aşağıdaki komutları Claude Code veya Codex sohbetine yaz. PowerShell, `$` işaretini değişken olarak işler.
 
 | İstediğin işlem | Claude Code | Codex |
 | --- | --- | --- |
@@ -42,9 +52,11 @@ Yalnızca bir istemci kullanıyorsan ilgili komutlara `--target claude` veya `--
 
 Her iki komutta da `durum`, `pano` ve `devam` çalışır. İngilizce karşılıkları `status`, `board` ve `resume`. Birden fazla çalışman varsa ilgili çalışma klasörünü ve `sw-…` veya `tw-…` kimliğini belirt.
 
-Aynı konuşmayı açtığında tek başına `devam` yazmak işe yarayabilir. Yeni sohbette bu sözcüğün Teamwork’ü çağıracağı garanti edilmez. Önceki proje klasöründe Claude Code için `/teamwork devam --run <kimlik>`, Codex için `$teamwork devam --run <kimlik>` kullan. `<kimlik>` yerine özgün `tw-…` değerini yaz. `list` yalnızca geçerli oturumun çalışmalarını gösterir.
+**Tek kelimeyle kurtarma** için 4. adımdan sonra aynı istemcide proje klasörünü aç ve yalnızca `devam` yaz. Yeni sohbet de olur. Başta ve sonda boşluklar ile büyük küçük harf farkı dikkate alınmaz. İstemci bu klasörde ve `teamwork_projects/` altındaki doğrudan çalışma klasörlerinde açık Teamwork kayıtlarını arar. Birden fazla kayıt varsa seçim ister. Hiç yoksa sohbet normal sürer. `list` yalnızca geçerli oturumu gösterir.
 
-[Kurtarma akışı](docs/OPERATIONS.md#resume-and-transfer) eski oturuma bağlı ajanları listeler. Erişilemeyen ajanın açık işleri, son teslimi ve FIX notları yeni bir ajana devredilebilir. Ayrı çalışan Astra ve Neon işlerine dokunulmaz. Teslim dosyası oluştuğunda panodaki görev durumunu ve son denetim sonucunu da kontrol et.
+[Kurtarma akışı](docs/OPERATIONS.md#resume-and-transfer) yönetici dâhil çalışan veya bekleyen her bağlı yerel ajana ayrı mesaj gönderir. Yanıt verenler görevlerini korur. Kesin erişim hatası alınan ajanın açık işi, dosya sınırları, son teslimi ve FIX notları yeni isimli bir ajana geçer. Zaman aşımı gibi belirsiz durumlarda atama korunur. Haricî Astra ve Neon işleri ayrı kalır. Mevcut kapsam, onay ve son denetimler geçerliliğini korur.
+
+Talimatı kurmadan belirli bir işi sürdürmek için Claude Code’da `/teamwork devam --run <kimlik>`, Codex’te `$teamwork devam --run <kimlik>` kullan. `<kimlik>` yerine özgün `tw-…` değerini yaz. Yerel ajan adresleri ve görev geçmişi bulunabildiği için `.swarm/` klasörünü gizli tut.
 
 ## Otomatik görev dağılımı
 
